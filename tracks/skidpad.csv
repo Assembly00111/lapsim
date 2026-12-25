@@ -1,0 +1,5 @@
+# name: Skidpad (one steady circle)
+# closed: yes
+# note: PLACEHOLDER driving-line radius 9.125 m; verify circle and lane size in current rulebook
+length_m,radius_m
+57.334,9.125

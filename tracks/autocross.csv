@@ -1,0 +1,28 @@
+# name: Invented autocross
+# closed: yes
+# endurance: yes
+# note: INVENTED layout for studies; not a real circuit
+length_m,radius_m
+47.15,inf
+25.13,16
+22.00,inf
+13.44,-11
+13.44,11
+28.00,inf
+7.07,-9
+14.14,9
+14.14,-9
+7.07,9
+20.00,inf
+21.99,14
+78.00,inf
+23.74,8
+40.00,inf
+59.34,-20
+66.00,inf
+40.84,26
+44.30,inf
+18.85,12
+16.00,inf
+20.94,-30
+20.94,30

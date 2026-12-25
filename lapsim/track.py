@@ -24,19 +24,24 @@ class Track:
         return sum(length for length, _ in self.segments)
 
     def resample(self, step):
-        """Return (cell length, curvature of each cell).
+        """Return (cell length, signed curvature of each cell).
 
         The cell length is the closest to `step` that fits a whole number of cells.
-        Curvature comes from the change in heading, so total turning is kept exactly.
+        A cell that spans two segments gets the length-weighted average of their
+        curvature magnitudes. Averaging signed values would turn the middle of a
+        left-right change of direction into a short straight that does not exist.
         """
         lengths = np.array([length for length, _ in self.segments])
         curvatures = np.array([0.0 if math.isinf(r) else 1.0 / r for _, r in self.segments])
         distance = np.concatenate([[0.0], np.cumsum(lengths)])
         heading = np.concatenate([[0.0], np.cumsum(lengths * curvatures)])
+        turning = np.concatenate([[0.0], np.cumsum(lengths * np.abs(curvatures))])
         cells = max(1, round(distance[-1] / step))
         nodes = np.linspace(0.0, distance[-1], cells + 1)
         ds = distance[-1] / cells
-        return ds, np.diff(np.interp(nodes, distance, heading)) / ds
+        magnitude = np.diff(np.interp(nodes, distance, turning)) / ds
+        direction = np.diff(np.interp(nodes, distance, heading))
+        return ds, np.copysign(magnitude, direction)
 
 
 def load_track(path):

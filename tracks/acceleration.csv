@@ -1,0 +1,6 @@
+# name: Acceleration (75 m)
+# closed: no
+# start_speed: 0
+# note: Standing start; no staging distance; verify length in current rulebook
+length_m,radius_m
+75,inf

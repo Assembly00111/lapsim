@@ -164,6 +164,14 @@ def test_halving_the_step_barely_changes_lap_time():
     assert abs(coarse - fine) / fine < 2e-3
 
 
+def test_change_of_direction_is_not_a_straight():
+    """No cell in a left-right chicane may look straighter than its corners."""
+    chicane = Track("chicane", ((10.1, 9), (10.1, -9)), closed=False, start_speed=5.0)
+    _, curvature = chicane.resample(0.25)
+    assert np.abs(curvature) == pytest.approx(1 / 9)
+    assert curvature[0] > 0 > curvature[-1]
+
+
 def test_regen_saves_energy_but_not_time():
     assert not CAR.regen_enabled
     without = simulate(CAR, MIXED_LAP)

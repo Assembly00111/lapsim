@@ -43,6 +43,10 @@ class Lap:
         """Battery energy for the lap in joules (net of regen, if enabled)."""
         return float((self.battery_power * self.cell_time).sum())
 
+    def limit_share(self, name):
+        """Fraction of lap time spent at one limiting factor."""
+        return float(self.cell_time[self.limit == name].sum()) / self.time
+
 
 def corner_speed(car, curvature):
     """Highest steady speed at each curvature, from m*v^2/R = mu*(m*g + 0.5*rho*ClA*v^2).
