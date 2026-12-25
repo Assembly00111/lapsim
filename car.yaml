@@ -1,0 +1,104 @@
+# Every car value: value, unit, source.
+# A source containing PLACEHOLDER is an assumed number, not a measurement. It is
+# listed in a warning on every run and every plot until you replace the source text.
+# Units are checked on load; keep the unit shown and convert your value to it.
+
+mass:
+  value: 290
+  unit: kg
+  source: "PLACEHOLDER - car + driver + current aero package; use corner scales"
+
+gravity:
+  value: 9.81
+  unit: m/s^2
+  source: "Standard value"
+
+# --- Tyres ---
+mu:
+  value: 1.5
+  unit: "-"
+  source: "PLACEHOLDER - whole-car lateral grip coefficient; from skidpad or tyre data"
+
+longitudinal_grip_ratio:
+  value: 1.0
+  unit: "-"
+  source: "PLACEHOLDER - longitudinal mu / lateral mu (1.0 = friction circle)"
+
+rolling_resistance:
+  value: 0.015
+  unit: "-"
+  source: "PLACEHOLDER - rolling force / normal load; from a coast-down test"
+
+# --- Aerodynamics ---
+ClA:
+  value: 2.5
+  unit: m^2
+  source: "PLACEHOLDER - positive = downforce; from CFD or track test"
+
+CdA:
+  value: 1.2
+  unit: m^2
+  source: "PLACEHOLDER - from CFD or coast-down test"
+
+air_density:
+  value: 1.2
+  unit: kg/m^3
+  source: "PLACEHOLDER - calculate from temperature and pressure at the venue"
+
+# --- Drivetrain ---
+driven_axle_share:
+  value: 0.6
+  unit: "-"
+  source: "PLACEHOLDER - share of normal load on driven wheels while accelerating (1.0 = all-wheel drive)"
+
+motor_max_torque:
+  value: 140
+  unit: N*m
+  source: "PLACEHOLDER - total of all motors, at the motor shaft; from motor/inverter data"
+
+motor_max_speed:
+  value: 6000
+  unit: rpm
+  source: "PLACEHOLDER - from motor data sheet"
+
+gear_ratio:
+  value: 4.5
+  unit: "-"
+  source: "PLACEHOLDER - motor speed / wheel speed"
+
+wheel_radius:
+  value: 0.23
+  unit: m
+  source: "PLACEHOLDER - loaded rolling radius"
+
+drivetrain_efficiency:
+  value: 0.85
+  unit: "-"
+  source: "PLACEHOLDER - battery output to wheel (inverter, motor, gears)"
+
+battery_power_limit:
+  value: 80
+  unit: kW
+  source: "Project brief - verify in current rulebook"
+
+# --- Regenerative braking (off by default; never changes lap time, only energy) ---
+regen_enabled:
+  value: false
+  unit: "-"
+  source: "Project brief"
+
+regen_efficiency:
+  value: 0.6
+  unit: "-"
+  source: "PLACEHOLDER - wheel to battery; used only if regen_enabled"
+
+regen_power_limit:
+  value: 20
+  unit: kW
+  source: "PLACEHOLDER - maximum charging power into the battery; used only if regen_enabled"
+
+# --- Event ---
+endurance_distance:
+  value: 22
+  unit: km
+  source: "PLACEHOLDER - verify in current rulebook"
