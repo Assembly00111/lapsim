@@ -60,12 +60,18 @@ class Site:
             options |= {"has_touch": True, "is_mobile": True, "device_scale_factor": 2}
         self.context = browser.new_context(**options)
         self.page = self.context.new_page()
+        self.page.set_default_timeout(20_000)
         self.address = address
         self.size = "phone" if size == PHONE else "desktop"
         self.problems, self.requests = [], []
-        self.page.on("console", lambda m: self.problems.append(m.text) if m.type == "error" else None)
+        self.page.on("console", self.hear)
         self.page.on("pageerror", lambda e: self.problems.append(str(e)))
         self.context.on("request", lambda r: self.requests.append(r))
+
+    def hear(self, message):
+        # Firefox reports a font cut off by a page reload as an error: NS_BINDING_ABORTED.
+        if message.type == "error" and "status=2152398850" not in message.text:
+            self.problems.append(message.text)
 
     def open(self, screen="", ready=True):
         self.page.goto(f"{self.address}#{screen}")

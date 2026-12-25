@@ -130,6 +130,55 @@ export function trackMap(div, lap, colour) {
     `Map of ${lap.track} coloured by ${colour === "limit" ? "limiting factor" : "speed"}`);
 }
 
+const A = "#257de0";
+const B = "#f47230";
+// Setup names are typed by people; Plotly would read "<" as markup.
+const plain = (name) => name.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const short = (name) => plain(name.length > 26 ? `${name.slice(0, 25)}\u2026` : name);
+
+// Both speeds above, and below them how far B is behind (above zero) or ahead (below zero).
+export function compareChart(div, { laps: [a, b], gained }, names) {
+  const line = { type: "scatter", mode: "lines" };
+  const top = Math.max(0, ...gained), bottom = Math.min(0, ...gained);
+  const room = Math.max(top - bottom, 0.02) * 0.22;
+  const side = (text, y, yanchor) => ({
+    text, xref: "paper", x: 0.01, yref: "paper", y, yanchor, xanchor: "left", showarrow: false, font: { size: 13, color: MUTED },
+  });
+  return draw(div, [
+    { ...line, name: `A: ${short(names[0])}`, x: a.distance, y: kmh(a.speed), line: { color: A, width: 2 }, hovertemplate: "A %{y:.0f} km/h<extra></extra>" },
+    { ...line, name: `B: ${short(names[1])}`, x: b.distance, y: kmh(b.speed), line: { color: B, width: 2 }, hovertemplate: "B %{y:.0f} km/h<extra></extra>" },
+    { ...line, x: a.distance, y: gained.map((s) => Math.max(s, 0)), yaxis: "y2", fill: "tozeroy", fillcolor: `${A}55`, line: { width: 0 }, hoverinfo: "skip", showlegend: false },
+    { ...line, x: a.distance, y: gained.map((s) => Math.min(s, 0)), yaxis: "y2", fill: "tozeroy", fillcolor: `${B}66`, line: { width: 0 }, hoverinfo: "skip", showlegend: false },
+    { ...line, x: a.distance, y: gained, yaxis: "y2", line: { color: INK, width: 2 }, hovertemplate: "B \u2212 A %{y:+.3f} s<extra></extra>", showlegend: false },
+  ], {
+    height: isNarrow() ? 460 : 500,
+    margin: { l: 58, r: 14, t: 50, b: 44 },
+    hovermode: "x unified",
+    dragmode: isTouch() ? false : "zoom",
+    xaxis: distanceAxis(a.length, { anchor: "y2" }),
+    yaxis: axis({ domain: [0.45, 1], rangemode: "tozero", title: { text: "Speed (km/h)", standoff: 10 } }),
+    yaxis2: axis({ domain: [0, 0.38], zeroline: true, zerolinecolor: MUTED, zerolinewidth: 1, nticks: 5, range: [bottom - room, top + room], title: { text: "B \u2212 A (s)", standoff: 10 } }),
+    annotations: [side("A ahead above zero", 0.38, "top"), side("B ahead below zero", 0, "bottom")],
+  }, `Speeds of both setups and the time between them against distance on ${a.track}`);
+}
+
+// Where on the track each setup is the quicker one.
+export function gainMap(div, { laps: [a], map, pace }) {
+  const cells = thin(pace.length);
+  const sizes = pace.map(Math.abs).sort((p, q) => p - q);
+  const most = Math.max(sizes[Math.floor(0.97 * (sizes.length - 1))], 1e-3);
+  return draw(div, [{
+    type: "scatter", mode: "markers", x: cells.map((i) => map.x[i]), y: cells.map((i) => map.y[i]),
+    text: cells.map((i) => `${a.distance[i].toFixed(0)} m: ${Math.abs(pace[i]) < 0.05 ? "same" : pace[i] > 0 ? "A faster" : "B faster"}`),
+    hovertemplate: "%{text}<extra></extra>", showlegend: false,
+    marker: {
+      size: 7, color: cells.map((i) => pace[i]), cmin: -most, cmax: most,
+      colorscale: [[0, B], [0.5, "#c9d2d9"], [1, A]],
+      colorbar: colourBar("", { tickvals: [-most, 0, most], ticktext: ["B faster", "same", "A faster"], ticklabelposition: "outside" }),
+    },
+  }, ...mapEnds(map, a.closed)], mapLayout(), `Map of ${a.track} showing which setup is faster where`);
+}
+
 // Pointing at the distance chart marks the same place on the map.
 export function linkToMap(chart, mapDiv, map, distance) {
   chart.removeAllListeners?.("plotly_hover");

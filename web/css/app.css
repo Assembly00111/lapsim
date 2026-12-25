@@ -110,6 +110,19 @@ th:first-child, td:first-child { padding-left: 0; text-align: left; }
 thead th { border-bottom: 2px solid var(--ink); font-weight: 600; vertical-align: bottom; }
 pre { overflow-x: auto; padding: .75rem; background: var(--panel); font-size: .9rem; }
 
+/* Compare */
+.key { display: inline-block; width: .8em; height: .8em; margin-right: .35em; border-radius: 2px; background: var(--ink); }
+.key-a { background: var(--a); }
+.key-b { background: var(--b); }
+.package { margin: 1rem 0; }
+.package .unit { display: none; }
+.package td, .package th { vertical-align: top; }
+.package .value { justify-content: flex-end; }
+.package .field-message { max-width: 11rem; margin-left: auto; text-align: right; }
+.verdict { margin: 1.5rem 0 .25rem; font-size: 1.6rem; max-width: 40ch; }
+.verdict + p { font-size: 1.1rem; }
+.caution { padding: .6rem .9rem; border-left: 4px solid var(--strong-line); background: var(--panel); }
+
 @media (max-width: 700px) {
   :root { --gap: 1rem; }
   .title span { display: none; }
@@ -123,4 +136,7 @@ pre { overflow-x: auto; padding: .75rem; background: var(--panel); font-size: .9
   .value input[type="text"] { width: 7rem; }
   .stats { gap: .75rem 1.75rem; }
   .stats dd { font-size: 1.4rem; }
+  .verdict { font-size: 1.35rem; }
+  th, td { padding: .35rem .4rem; }
+  .package .value input[type="text"] { width: 5.25rem; }
 }

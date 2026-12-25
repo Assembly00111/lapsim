@@ -6,8 +6,8 @@ Read this first, then PLAN.md. It is written so that someone with no other conte
 
 - **Works, on `master`:** the simulator and command line (stages 1 to 4 below), plus the model side of the
   website: `lapsim/web.py`, `tests/test_web.py`, `tests/test_privacy.py`.
-- **Works, on `wip`:** the website with the Setup and Lap screens. Build and serve it as shown below.
-- **Next step:** on `wip`, the Compare screen (see "Website status").
+- **Works, on `wip`:** the website with the Setup, Lap and Compare screens. Build and serve it as shown below.
+- **Next step:** on `wip`, the Sensitivity screen (see "Website status"), then About, then the workflow.
 - **Not started:** Sensitivity and About screens, GitHub Actions workflow. Not published anywhere.
 
 ## Set up, run, test
@@ -68,11 +68,14 @@ python -m http.server -d _site 8000
 | Part | State |
 |---|---|
 | `web/build.py`, `web/vendor.json` | Done |
-| Setup and Lap screens | Done, with browser tests in `tests/browser/` |
-| Compare, Sensitivity, About | Not written |
+| Setup, Lap and Compare screens | Done, with browser tests in `tests/browser/` |
+| Sensitivity | Not written. The model side is ready: `sensitivity`, `cancels` and `map_point` in `lapsim/web.py` |
+| About | Not written |
 | GitHub Actions workflow | Not written |
 
 - Each screen is a module in `web/js/` with `{ root, update, inUse }`, listed in `SCREENS` in `web/js/main.js`.
+- Other browsers: set `LAPSIM_BROWSER=firefox` or `webkit`. Setup and Lap were checked in both; Compare only in
+  Chrome so far, so run it in Firefox and WebKit too.
 - Browser tests build the site and serve it under `/lapsim/`. They fail on any console error, any request that
   leaves the site, and any sideways scrolling. Screenshots go to `test-results/`: look at them.
 - The page's security policy blocks `eval`, so tests wait for selectors, not `wait_for_function`.

@@ -1,4 +1,5 @@
 // Starts the page: loads defaults, the store and the engine, and switches between screens.
+import { createCompare } from "./compare.js";
 import { h } from "./dom.js";
 import { Engine } from "./engine.js";
 import { createLap } from "./lap.js";
@@ -8,6 +9,7 @@ import { isPlaceholder, isUnverified, Store } from "./store.js";
 const SCREENS = [
   ["setup", "Setup", createSetup],
   ["lap", "Lap", createLap],
+  ["compare", "Compare", createCompare],
 ];
 
 const main = document.getElementById("main");
