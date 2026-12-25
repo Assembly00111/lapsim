@@ -279,11 +279,11 @@ def test_download_that_breaks_off_is_reported(site, server):
 
 
 def test_damaged_storage_does_not_break_the_page(site):
-    page = site.open("setup", ready=False)
+    page = site.open("setup")
     for damaged in ("{not json", '{"setups": [{"id": "x"}]}', "[]", "null", '{"setups": 5, "tracks": {}, "choice": 3}'):
         page.evaluate("text => localStorage.setItem('lapsim:v1', text)", damaged)
         page.reload()
         page.wait_for_selector("#setup-select")
         assert page.locator("#setup-select option").count() == 2, damaged
-    site.wait_ready()
+        site.wait_ready()  # a reload halfway through a download is logged as an error by Firefox
     site.check()

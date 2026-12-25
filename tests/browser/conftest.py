@@ -69,8 +69,7 @@ class Site:
         self.context.on("request", lambda r: self.requests.append(r))
 
     def hear(self, message):
-        # Firefox reports a font cut off by a page reload as an error: NS_BINDING_ABORTED.
-        if message.type == "error" and "status=2152398850" not in message.text:
+        if message.type == "error":
             self.problems.append(message.text)
 
     def open(self, screen="", ready=True):
