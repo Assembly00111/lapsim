@@ -5,9 +5,10 @@ Read this first, then PLAN.md. It is written so that someone with no other conte
 ## Where things stand
 
 - **Works:** the simulator and command line (stages 1 to 4 below), and the website with all five screens.
-- **Not published anywhere.** The owner must approve before the repository is made public, GitHub Pages is
-  enabled, or the repository variable `PUBLISH_SITE` is set to `yes`.
-- **Next step:** show the owner the file list, the privacy check and the exact commands, then wait.
+- **Live** at https://assembly00111.github.io/lapsim/ since 2026-12-25. The repository is public.
+- Every push to `master` runs all tests and then publishes, if they pass. To stop publishing, set the repository
+  variable `PUBLISH_SITE` to anything but `yes`.
+- **Never commit real car data:** everything here is public, including the history.
 
 ## Set up, run, test
 
@@ -41,7 +42,7 @@ python -m http.server -d _site 8000
 ## Working rules
 - Commits use only the owner's git name and email. No co-author or "generated with" lines, in commits or PRs.
 - Push after every commit that passes its tests. Never force-push.
-- The repository is private. Do not make it public or turn on GitHub Pages without the owner's approval.
+- The owner approved making the repository public and turning on GitHub Pages on 2026-12-25.
 - Never commit real car data. `tests/test_privacy.py` guards this.
 - Never loosen a tolerance or edit a test just to make it pass. After three real attempts, stop and explain.
 - Look at every plot and screenshot, and fix anything unreadable.
@@ -68,7 +69,7 @@ python -m http.server -d _site 8000
 |---|---|
 | `web/build.py`, `web/vendor.json` | Done |
 | Setup, Lap, Compare, Sensitivity, About | Done, with browser tests in `tests/browser/` |
-| `.github/workflows/site.yml` | Tests on every push; publishing is off until `PUBLISH_SITE` is `yes` |
+| `.github/workflows/site.yml` | Tests every push; publishes from `master` if they pass |
 
 - Each screen is a module in `web/js/` with `{ root, update, inUse }`, listed in `SCREENS` in `web/js/main.js`.
 - Other browsers: set `LAPSIM_BROWSER=chromium`, `firefox` or `webkit` (install with `python -m playwright install`).
@@ -79,8 +80,7 @@ python -m http.server -d _site 8000
 - The page's security policy blocks `eval`, so tests wait for selectors, not `wait_for_function`.
 - Pyodide hangs without an error if its main file is missing or damaged. `web/js/worker.js` reports both cases.
 
-Before the repository is ever made public: commit author emails are visible in the history, and there is no
-licence file yet. Both are the owner's decision.
+There is no licence file yet. That is the owner's decision.
 
 ## Open items for the team
 - Collect real values for the 16 placeholders, starting with mu, mass, ClA and CdA. Keep them in `car.local.yaml`.

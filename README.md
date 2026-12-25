@@ -8,7 +8,7 @@ illustrative. Each run and each plot lists the placeholders that are left.
 
 ## Website
 
-The same model runs in the browser, with screens for setup, lap, compare and sensitivity. Setups stay in
+Open it at https://assembly00111.github.io/lapsim/. The same model runs in the browser, with screens for setup, lap, compare and sensitivity. Setups stay in
 the visitor's own browser. To build it and open it on this computer:
 
 ```bash
