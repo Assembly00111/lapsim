@@ -1,4 +1,48 @@
+# Virtual environments
 .venv/
+venv/
+
+# Python caches and builds
 __pycache__/
+*.py[cod]
 .pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# Website build, downloaded libraries, browser test output
+_site/
+.vendor-cache/
+test-results/
+node_modules/
+
+# Simulation output: plots and traces can always be made again
 results/
+*.npy
+*.npz
+*.mat
+*.h5
+*.hdf5
+*.parquet
+*.pkl
+*.log
+
+# Real car data: never commit. The website exports setups as *.setup.yaml.
+*.local.yaml
+*.local.yml
+*.local.json
+*.local.csv
+*.setup.yaml
+private/
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Editors and systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
