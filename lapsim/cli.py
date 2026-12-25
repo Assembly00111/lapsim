@@ -87,7 +87,8 @@ def command_sweep(car, args):
 
     CdA, mass = break_even(slope, 0.1)
     print(f"\n  +0.1 m^2 of ClA changes the time by {0.1 * slope['ClA'][0]:+.3f} s.")
-    print(f"  Alone, {_amount(CdA, 'm^2', 3)} more CdA or {_amount(mass, 'kg', 1)} more mass would cancel that.")
+    if slope["ClA"][0] < 0:  # otherwise there is no gain to cancel
+        print(f"  Alone, {_amount(CdA, 'm^2', 3)} more CdA or {_amount(mass, 'kg', 1)} more mass would cancel that.")
 
     factors = np.linspace(0.8, 1.2, 9)
     times = sweep(car, track, args.step, factors)

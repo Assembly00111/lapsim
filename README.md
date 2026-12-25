@@ -6,6 +6,19 @@ Its main job is to help decide whether extra downforce is worth its drag and mas
 **Most values in `car.yaml` are placeholders.** Until you replace them, every number and plot is
 illustrative. Each run and each plot lists the placeholders that are left.
 
+## Website
+
+The same model runs in the browser, with screens for setup, lap, compare and sensitivity. Setups stay in
+the visitor's own browser. To build it and open it on this computer:
+
+```bash
+python web/build.py
+python -m http.server -d _site 8000   # then open http://localhost:8000
+```
+
+`.github/workflows/site.yml` runs all tests on every push. It publishes to GitHub Pages only from `master`,
+only if the tests pass, and only while the repository variable `PUBLISH_SITE` is `yes`.
+
 ## Run it
 
 ```bash
@@ -13,7 +26,8 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements-dev.txt   # requirements.txt alone is enough to run without the tests
 
-python -m pytest -n 8                 # all checks, on 8 processes
+python -m pytest -n 8 --ignore tests/browser   # model checks
+python -m pytest -n 8 tests/browser            # website checks, in the installed Google Chrome
 
 python -m lapsim lap                  # skidpad, 75 m acceleration, invented autocross
 python -m lapsim lap --track autocross
@@ -200,4 +214,6 @@ than 0.2%.
 | `lapsim/solver.py` | corner speed, passes, energy, limiting factor |
 | `lapsim/study.py` | sensitivities, map, comparison |
 | `lapsim/plots.py`, `lapsim/cli.py` | figures and commands |
-| `lapsim/web.py` | bridge for the website (in progress): JSON in, JSON out, same model |
+| `lapsim/web.py` | bridge for the website: JSON in, JSON out, same model |
+| `web/` | the page, its scripts and `build.py`; `vendor.json` pins the libraries |
+| `tests/` | model tests; `tests/browser/` tests the website in a real browser |

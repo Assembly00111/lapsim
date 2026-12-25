@@ -1,8 +1,10 @@
 // Starts the page: loads defaults, the store and the engine, and switches between screens.
+import { createAbout } from "./about.js";
 import { createCompare } from "./compare.js";
 import { h } from "./dom.js";
 import { Engine } from "./engine.js";
 import { createLap } from "./lap.js";
+import { createSensitivity } from "./sensitivity.js";
 import { createSetup } from "./setup.js";
 import { isPlaceholder, isUnverified, Store } from "./store.js";
 
@@ -10,6 +12,8 @@ const SCREENS = [
   ["setup", "Setup", createSetup],
   ["lap", "Lap", createLap],
   ["compare", "Compare", createCompare],
+  ["sensitivity", "Sensitivity", createSensitivity],
+  ["about", "About", createAbout],
 ];
 
 const main = document.getElementById("main");

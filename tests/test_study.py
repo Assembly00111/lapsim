@@ -5,8 +5,9 @@ from dataclasses import replace
 
 import numpy as np
 import pytest
+import yaml
 
-from lapsim.car import load_car
+from lapsim.car import DEFAULT_CAR, load_car
 from lapsim.cli import main
 from lapsim.solver import simulate
 from lapsim.study import aero_grid, break_even, grip_loss_to_cancel, per_percent, slopes, with_package
@@ -105,6 +106,18 @@ def test_compare_command_names_the_faster_package(capsys):
     assert "Package B is faster" in capsys.readouterr().out
     main(["compare", "--a", *better, "--b", *better, "--track", "autocross"])
     assert "Too close to call" in capsys.readouterr().out
+
+
+def test_sweep_command_gives_no_break_even_when_downforce_costs_time(tmp_path, capsys):
+    # All-wheel drive with plenty of grip: on a straight, downforce only adds rolling resistance.
+    config = yaml.safe_load(DEFAULT_CAR.read_text())
+    config["mu"]["value"], config["driven_axle_share"]["value"] = 2.5, 1.0
+    car_file = tmp_path / "car.yaml"
+    car_file.write_text(yaml.safe_dump(config))
+    main(["sweep", "--car", str(car_file), "--track", "acceleration", "--step", "1", "--out", str(tmp_path)])
+    text = capsys.readouterr().out
+    assert "+0.1 m^2 of ClA changes the time by +0.0" in text
+    assert "would cancel" not in text
 
 
 def test_sweep_command_writes_plots_and_warns(tmp_path, capsys):

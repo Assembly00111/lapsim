@@ -17,6 +17,7 @@ export const secondsFine = (s) => signed(s, 4) + SPACE + "s";
 const whDigits = (wh) => (Math.abs(wh) < 10 ? 1 : 0);
 export const wattHours = (j) => fixed(j / JOULES_PER_WH, whDigits(j / JOULES_PER_WH)) + SPACE + "Wh";
 export const wattHoursChange = (j) => signed(j / JOULES_PER_WH, whDigits(j / JOULES_PER_WH)) + SPACE + "Wh";
+export const wattHoursFine = (j) => signed(j / JOULES_PER_WH, 2) + SPACE + "Wh";
 export const kilowattHours = (j) => fixed(j / JOULES_PER_WH / 1000, 1) + SPACE + "kWh";
 export const kilowattHoursChange = (j) => signed(j / JOULES_PER_WH / 1000, 1) + SPACE + "kWh";
 

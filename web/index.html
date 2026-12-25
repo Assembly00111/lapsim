@@ -19,6 +19,77 @@
     <div id="warning" class="warning" role="status" hidden></div>
   </div>
   <div id="engine" class="engine" role="status" hidden></div>
+  <template id="about-text">
+    <h1>About</h1>
+    <p class="lead">A lap simulator answers “what if” questions about a car before anyone builds the part. This one is made for one question above all: is extra downforce worth its drag and mass?</p>
+
+    <h2>Start here</h2>
+    <ol>
+      <li><a href="#lap">Lap</a>: look at one lap. The speed chart shows where the car brakes, corners and accelerates, and what holds it back at each point.</li>
+      <li><a href="#setup">Setup</a>: replace the striped placeholder values with your car’s. A warning stays at the top until none are left in the setup you are using.</li>
+      <li><a href="#compare">Compare</a>: choose two setups and change their ClA, CdA and mass. You see which one is faster, where, and what it costs in energy.</li>
+      <li><a href="#sensitivity">Sensitivity</a>: run a study to see which value matters most, and how much drag or mass extra downforce can pay for.</li>
+    </ol>
+
+    <h2>Words used here</h2>
+    <dl class="words">
+      <dt>ClA, downforce area (m²)</dt><dd>How much the wings and floor press the car onto the road. Twice the ClA gives twice the downforce at the same speed.</dd>
+      <dt>CdA, drag area (m²)</dt><dd>How hard the air holds the car back. Downforce and drag both grow with the square of speed.</dd>
+      <dt>mu, grip coefficient</dt><dd>The sideways force the tyres can give, divided by the load on them. Downforce helps because it adds load without adding much mass.</dd>
+      <dt>Limiting factor</dt><dd>What stops the car from going faster at that point: <em>braking</em> for a corner, tyre <em>grip</em>, motor <em>torque</em>, the battery <em>power</em> limit, or <em>top speed</em>, where the motor cannot turn faster.</dd>
+      <dt>Endurance energy (kWh)</dt><dd>Energy per lap scaled up to the endurance distance, as if every lap were flat out.</dd>
+      <dt>Placeholder</dt><dd>An invented value. Results that use one show how the tool works, not how your car performs.</dd>
+    </dl>
+
+    <h2>How it works out a lap</h2>
+    <p>The track is a chain of straights and corners, cut into 0.25 m pieces. The model finds the fastest speed the tyres can hold in every corner. It then drives forwards, accelerating as hard as the limits allow, and works backwards from each corner to find the latest point to brake. The lower of the two speeds is the lap.</p>
+    <p>The car is a single moving point. It has mass, grip, downforce, drag, a motor and a battery limit, but no wheels, wheelbase or suspension.</p>
+
+    <h2>What it cannot tell you</h2>
+    <p>The first four make downforce look better than it really is.</p>
+    <ul>
+      <li><strong>Tyres losing mu under load.</strong> Real tyres do. Here mu is constant.</li>
+      <li><strong>Aero balance.</strong> The model cannot see downforce on the wrong axle, which can make a car understeer and lose time.</li>
+      <li><strong>Downforce changing with ride height, pitch, roll and steering.</strong> Enter a ClA that represents cornering, not the best number from CFD.</li>
+      <li><strong>Centre-of-gravity height.</strong> A high rear wing moves more load between the wheels. Only its mass counts here.</li>
+      <li><strong>Quick changes of direction.</strong> The car turns in instantly, so slaloms look too easy.</li>
+      <li><strong>Suspension setup.</strong> Springs, dampers, anti-roll bars, camber and differential have no effect.</li>
+      <li><strong>Heat and battery charge.</strong> Tyres, motor and battery perform the same on every lap.</li>
+      <li><strong>A real endurance run.</strong> There is no energy saving and no traffic, and the model does not check whether your battery holds enough.</li>
+    </ul>
+
+    <h2>How far to trust a result</h2>
+    <ul>
+      <li>Trust the difference between two setups more than the lap time itself.</li>
+      <li>On Compare, read how much mu the faster setup could lose before its lead is gone. If that is only a few percent, the lead is not safe.</li>
+      <li>A result is only as good as the values behind it. mu matters most, so measure it with a timed skidpad.</li>
+      <li>The model has been checked against textbook formulas, not against a real car on a track.</li>
+      <li>The sample tracks are not real circuits. Values marked “Check rulebook” have not been checked against any rulebook.</li>
+    </ul>
+
+    <h2>Assumptions</h2>
+    <ul>
+      <li>mu, ClA, CdA and rolling resistance never change during a lap.</li>
+      <li>The driving line is fixed and the same for every setup. The track is flat and there is no wind.</li>
+      <li>All four wheels reach their braking limit together. The share of load on the driven wheels is constant.</li>
+      <li>Motor torque is the same up to maximum speed, and one efficiency covers battery to wheel.</li>
+      <li>Spinning parts add no inertia, which makes acceleration slightly too good.</li>
+      <li>The acceleration run starts from rest at the timing line.</li>
+    </ul>
+
+    <h2>Your data</h2>
+    <p>Setups and tracks are saved in this browser, on this device. The page sends them nowhere: the simulator runs on your own device, and there is no login and no visitor tracking. As with any web page, the company that hosts it can see that it was opened, but not what you type.</p>
+    <p>To share a setup, use Export on the Setup screen and send the file privately. Your teammate opens it with Import. Clearing this site’s data in the browser deletes your setups, so export the ones you need. Never upload real car data to a public place.</p>
+
+    <h2>Under the hood</h2>
+    <p>The website and the command-line tool run the same Python model. An exported setup also works there: <code>python -m lapsim lap --car my-car.setup.yaml</code></p>
+    <p>Built with
+      <a href="https://github.com/pyodide/pyodide" rel="noreferrer">Pyodide</a> (MPL-2.0),
+      <a href="https://github.com/numpy/numpy" rel="noreferrer">NumPy</a> (BSD-3-Clause),
+      <a href="https://github.com/yaml/pyyaml" rel="noreferrer">PyYAML</a> (MIT),
+      <a href="https://github.com/plotly/plotly.js" rel="noreferrer">Plotly.js</a> (MIT) and the
+      <a href="https://github.com/jpt/barlow" rel="noreferrer">Barlow</a> typeface (OFL-1.1). Their source code is at these links.</p>
+  </template>
   <main id="main">
     <p id="boot">Opening the simulator.</p>
     <noscript>This page needs JavaScript, because the simulator runs in your browser.</noscript>

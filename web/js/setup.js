@@ -74,7 +74,8 @@ export function createSetup({ store, engine }) {
     const setup = store.setup("setup");
     root.replaceChildren(
       h("h1", {}, "Setup"),
-      h("p", { class: "lead" }, "Enter your car's values. Striped fields are placeholders: invented numbers until you replace them. If one happens to be right, press Enter in its field to confirm it."),
+      h("p", { class: "lead" }, "Enter your car's values. Striped fields are placeholders: invented numbers until you replace them. If one happens to be right, press Enter in its field to confirm it. ",
+        h("a", { href: "#about" }, "New to lap simulators? Read this first.")),
       toolbar(setup),
       h("p", { class: notice?.bad ? "notice is-error" : "notice", role: "status", id: "setup-notice" }, notice?.text ?? ""),
       h("div", { class: "groups" },

@@ -179,6 +179,51 @@ export function gainMap(div, { laps: [a], map, pace }) {
   }, ...mapEnds(map, a.closed)], mapLayout(), `Map of ${a.track} showing which setup is faster where`);
 }
 
+const LESS = "#1c5cab";
+const MORE = "#c23b3b";
+
+// Change of one result over ClA and CdA. Blue is faster or less energy, red the opposite, grey is no change.
+export function aeroMap(div, { ClA, CdA }, change, [carClA, carCdA], { what, unit, digits, good, bad, track }) {
+  const values = change.flat();
+  const low = Math.min(...values), high = Math.max(...values);
+  const most = Math.max(Math.abs(low), Math.abs(high), 1e-6);
+  const rough = Math.max(high - low, 1e-6) / 9;
+  const ten = 10 ** Math.floor(Math.log10(rough));
+  const size = ten * [1, 2, 5, 10].find((n) => n * ten >= rough);
+  const places = Math.max(0, -Math.floor(Math.log10(size) + 1e-9));
+  const grid = { type: "contour", x: ClA, y: CdA, z: change };
+  const lines = (start, end) => ({
+    ...grid, showscale: false, showlegend: false, hoverinfo: "skip", line: { color: "#ffffff", width: 1 },
+    contours: { start, end, size, coloring: "none", showlabels: true, labelformat: `+.${places}f`, labelfont: { size: 12, color: INK } },
+  });
+  const lowest = Math.ceil(low / size) * size;
+  return draw(div, [
+    {
+      ...grid, type: "heatmap", zsmooth: "best", zmin: -most, zmax: most, zauto: false,
+      colorscale: [[0, LESS], [0.25, "#8db4e3"], [0.5, "#eef1f3"], [0.75, "#e9a09a"], [1, MORE]],
+      colorbar: colourBar("", { nticks: 7, y: isNarrow() ? -0.2 : -0.16 }),
+      hovertemplate: `ClA %{x:.2f} m², CdA %{y:.2f} m²<br>%{z:+.${digits}f} ${unit}<extra></extra>`,
+    },
+    // Labelled lines on both sides of "no change", which gets the dashed line instead.
+    ...(lowest < -size / 2 ? [lines(lowest, -size)] : []),
+    ...(high >= size ? [lines(size, high)] : []),
+    {
+      ...grid, showscale: false, hoverinfo: "skip", contours: { type: "constraint", operation: "=", value: 0 },
+      line: { color: INK, width: 2, dash: "dash" }, showlegend: false,
+    },
+    {
+      type: "scatter", mode: "markers", x: [carClA], y: [carCdA], showlegend: false,
+      marker: { size: 14, color: INK, line: { color: "#fff", width: 2 } }, hovertemplate: "Current car<extra></extra>",
+    },
+  ], {
+    height: isNarrow() ? 380 : 440,
+    margin: { l: 58, r: 14, t: 10, b: 44 },
+    hovermode: "closest",
+    xaxis: axis({ range: [ClA[0], ClA.at(-1)], title: { text: "ClA (m²)", standoff: 6 } }),
+    yaxis: axis({ range: [CdA[0], CdA.at(-1)], title: { text: "CdA (m²)", standoff: 8 } }),
+  }, `Change in ${what} over ClA and CdA on ${track}. Blue is ${good}, red is ${bad}.`);
+}
+
 // Pointing at the distance chart marks the same place on the map.
 export function linkToMap(chart, mapDiv, map, distance) {
   chart.removeAllListeners?.("plotly_hover");

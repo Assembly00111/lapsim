@@ -4,11 +4,10 @@ Read this first, then PLAN.md. It is written so that someone with no other conte
 
 ## Where things stand
 
-- **Works, on `master`:** the simulator and command line (stages 1 to 4 below), plus the model side of the
-  website: `lapsim/web.py`, `tests/test_web.py`, `tests/test_privacy.py`.
-- **Works, on `wip`:** the website with the Setup, Lap and Compare screens. Build and serve it as shown below.
-- **Next step:** on `wip`, the Sensitivity screen (see "Website status"), then About, then the workflow.
-- **Not started:** Sensitivity and About screens, GitHub Actions workflow. Not published anywhere.
+- **Works:** the simulator and command line (stages 1 to 4 below), and the website with all five screens.
+- **Not published anywhere.** The owner must approve before the repository is made public, GitHub Pages is
+  enabled, or the repository variable `PUBLISH_SITE` is set to `yes`.
+- **Next step:** show the owner the file list, the privacy check and the exact commands, then wait.
 
 ## Set up, run, test
 
@@ -20,7 +19,7 @@ source .venv/bin/activate             # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
 
 python -m pytest -n 12 --ignore tests/browser   # model only, about 5 s
-python -m pytest -n 12                # everything; on wip this includes the browser tests, about 40 s
+python -m pytest -n 12                # everything, with the browser tests; about 90 s
 python -m lapsim lap                  # skidpad, 75 m, invented autocross
 python -m lapsim sweep                # 1% sensitivities and ClA-CdA map
 python -m lapsim compare --a 2.5 1.2 0 --b 3.5 1.5 6
@@ -63,28 +62,22 @@ python -m http.server -d _site 8000
 - Colour is for data: setup A blue `#257de0`, setup B orange `#f47230`, everything else neutral slate.
   Placeholder fields get amber stripes, like tape on an unverified part. Font: Barlow.
 
-## Website status (`wip`)
+## Website status
 
 | Part | State |
 |---|---|
 | `web/build.py`, `web/vendor.json` | Done |
-| Setup, Lap and Compare screens | Done, with browser tests in `tests/browser/` |
-| Sensitivity | Not written. The model side is ready: `sensitivity`, `cancels` and `map_point` in `lapsim/web.py` |
-| About | Not written |
-| GitHub Actions workflow | Not written |
+| Setup, Lap, Compare, Sensitivity, About | Done, with browser tests in `tests/browser/` |
+| `.github/workflows/site.yml` | Tests on every push; publishing is off until `PUBLISH_SITE` is `yes` |
 
 - Each screen is a module in `web/js/` with `{ root, update, inUse }`, listed in `SCREENS` in `web/js/main.js`.
-- Other browsers: set `LAPSIM_BROWSER=firefox` or `webkit`. Setup and Lap were checked in both; Compare only in
-  Chrome so far, so run it in Firefox and WebKit too.
+- Other browsers: set `LAPSIM_BROWSER=chromium`, `firefox` or `webkit` (install with `python -m playwright install`).
+- The sensitivity study asks for one lap at a time, so it can show progress and be cancelled. Finished laps are
+  cached, so a cancelled study carries on. Its map uses a 0.5 m step; a test checks it against 0.25 m.
 - Browser tests build the site and serve it under `/lapsim/`. They fail on any console error, any request that
   leaves the site, and any sideways scrolling. Screenshots go to `test-results/`: look at them.
 - The page's security policy blocks `eval`, so tests wait for selectors, not `wait_for_function`.
 - Pyodide hangs without an error if its main file is missing or damaged. `web/js/worker.js` reports both cases.
-
-Versions looked up for the workflow (pin by commit): checkout v7.0.1 `3d3c42e5aac5ba805825da76410c181273ba90b1`,
-setup-python v7.1.0 `6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`, configure-pages v6.0.0
-`45bfe0192ca1faeb007ade9deae92b16b8254a0d`, upload-pages-artifact v5.0.1
-`184611a949513b20f61dfa428290541c8711cfdf`, deploy-pages v5.0.1 `368f82528645a54fb793d4d04e342629a3f51346`.
 
 Before the repository is ever made public: commit author emails are visible in the history, and there is no
 licence file yet. Both are the owner's decision.
