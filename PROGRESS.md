@@ -33,6 +33,8 @@
 ## Stage 4 - README: done
 - Equations, assumptions, limits of a point-mass model, entering real data, comparing with OptimumLap.
 - Every README command was run in a fresh clone with a new virtual environment; all 49 tests pass there.
+- Step check, 0.5 m down to 0.05 m: autocross lap time drifts by about 0.07 s, but differences between
+  packages move by 1 ms or less, so the 0.005 s "too close to call" threshold in `compare` is safe.
 
 ## Open items for the team
 - Replace the placeholders in `car.yaml`, starting with mu, mass, ClA and CdA.

@@ -103,6 +103,8 @@ These matter for an aero decision. The first four all make downforce look better
   energy saving, traffic and the restart. It does not check whether your battery can supply it.
 
 Trust the *difference* between two packages more than the absolute lap time.
+Numerically, the default step leaves the invented autocross lap about 0.03 s short of a 0.05 m step, but
+differences between packages change by about 0.001 s or less. The physics above is the larger uncertainty.
 
 ## Entering real data
 
