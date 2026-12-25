@@ -17,7 +17,7 @@ from pathlib import Path
 WEB = Path(__file__).resolve().parent
 ROOT = WEB.parent
 CACHE = ROOT / ".vendor-cache"
-MODEL_FILES = ["__init__.py", "car.py", "track.py", "solver.py", "study.py", "web.py"]
+MODEL_FILES = ["__init__.py", "car.py", "track.py", "solver.py", "study.py", "trace.py", "vision.py", "web.py"]
 
 
 def download(item):

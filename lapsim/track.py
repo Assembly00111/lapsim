@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 
 TRACK_DIR = Path(__file__).resolve().parent.parent / "tracks"
+SAMPLE_TRACKS = ("autocross", "tight_autocross", "fast_autocross", "endurance", "skidpad", "acceleration")
 
 
 @dataclass(frozen=True)

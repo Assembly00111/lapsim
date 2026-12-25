@@ -21,9 +21,7 @@ from .study import (
     sweep,
     with_package,
 )
-from .track import load_track
-
-SAMPLE_TRACKS = ["skidpad", "acceleration", "autocross"]
+from .track import SAMPLE_TRACKS, load_track
 
 
 def save_trace(lap, path):

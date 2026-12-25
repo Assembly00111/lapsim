@@ -13,7 +13,7 @@ def test_about_looks_right(sized_site):
 def test_every_link_inside_the_site_opens_a_screen(site):
     page = site.open("about")
     links = page.eval_on_selector_all("#screen-about a[href^='#']", "links => links.map(link => link.getAttribute('href'))")
-    assert set(links) == {"#lap", "#setup", "#compare", "#sensitivity"}
+    assert set(links) == {"#lap", "#setup", "#tracks", "#compare", "#sensitivity"}
     for link in links:
         page.click(f"#screen-about a[href='{link}']")
         page.wait_for_selector(f"#screen-{link[1:]}")
@@ -30,7 +30,7 @@ def test_every_link_inside_the_site_opens_a_screen(site):
 @pytest.mark.parametrize("width", [320, 360, 820])
 def test_no_sideways_scrolling_at_other_widths(open_site, width):
     site = open_site((width, 740))
-    for screen in ("setup", "lap", "compare", "sensitivity", "about"):
+    for screen in ("setup", "tracks", "lap", "compare", "sensitivity", "about"):
         site.open() if screen == "setup" else site.go(screen)
         if screen in ("lap", "compare"):
             site.settled(screen)

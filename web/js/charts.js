@@ -130,6 +130,17 @@ export function trackMap(div, lap, colour) {
     `Map of ${lap.track} coloured by ${colour === "limit" ? "limiting factor" : "speed"}`);
 }
 
+// The shape of a track. If it was made from points, they are drawn underneath, the same way round.
+export function shapeMap(div, { map: own, closed, name, placed, source: points }) {
+  const map = placed ? { ...own, ...placed } : own;
+  const line = { type: "scatter", mode: "lines", hoverinfo: "skip", showlegend: false };
+  return draw(div, [
+    ...(points ? [{ ...line, ...points, line: { color: "#f2a600", width: 7 } }] : []),
+    { ...line, x: map.x, y: map.y, line: { color: INK, width: 2.5 } },
+    ...mapEnds(map, closed),
+  ], mapLayout(), `Map of ${name}`);
+}
+
 const A = "#257de0";
 const B = "#f47230";
 // Setup names are typed by people; Plotly would read "<" as markup.

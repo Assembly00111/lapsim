@@ -8,7 +8,7 @@ illustrative. Each run and each plot lists the placeholders that are left.
 
 ## Website
 
-Open it at https://assembly00111.github.io/lapsim/. The same model runs in the browser, with screens for setup, lap, compare and sensitivity. Setups stay in
+Open it at https://assembly00111.github.io/lapsim/. The same model runs in the browser, with screens for setup, tracks, lap, compare and sensitivity. Setups stay in
 the visitor's own browser. To build it and open it on this computer:
 
 ```bash
@@ -29,7 +29,7 @@ pip install -r requirements-dev.txt   # requirements.txt alone is enough to run 
 python -m pytest -n 8 --ignore tests/browser   # model checks
 python -m pytest -n 8 tests/browser            # website checks, in the installed Google Chrome
 
-python -m lapsim lap                  # skidpad, 75 m acceleration, invented autocross
+python -m lapsim lap                  # every built-in track
 python -m lapsim lap --track autocross
 python -m lapsim sweep                # 1% sensitivities and the ClA-CdA map
 python -m lapsim sweep --track skidpad --cla 0 4 --cda 0.5 2.0
@@ -168,8 +168,12 @@ Left turns are positive, right turns negative and straights `inf`. The radius is
 line, not the cone line. `closed: no` is a run from `start_speed` (m/s, default 0) with a free finish.
 `endurance: yes` prints the endurance estimate.
 
-`skidpad.csv` is one steady circle, `acceleration.csv` is 75 m from rest, and `autocross.csv` is an
-invented layout. None of them is a real circuit.
+`skidpad.csv` is one steady circle and `acceleration.csv` is 75 m from rest. `autocross.csv`,
+`tight_autocross.csv`, `fast_autocross.csv` and `endurance.csv` are invented layouts. None is a real circuit.
+
+The website's Tracks screen can also make a track from straights and corners, from a GPS log (GPX, or CSV with
+latitude and longitude) or from a picture of the track. Download the result as a CSV to use it here. Track files
+of private test venues belong in `*.local.csv`, which Git ignores.
 
 ## Comparing with OptimumLap
 
@@ -214,6 +218,8 @@ than 0.2%.
 | `lapsim/solver.py` | corner speed, passes, energy, limiting factor |
 | `lapsim/study.py` | sensitivities, map, comparison |
 | `lapsim/plots.py`, `lapsim/cli.py` | figures and commands |
+| `lapsim/trace.py` | GPS logs and points to track segments, closing a loop |
+| `lapsim/vision.py` | finding a track line in a picture |
 | `lapsim/web.py` | bridge for the website: JSON in, JSON out, same model |
 | `web/` | the page, its scripts and `build.py`; `vendor.json` pins the libraries |
 | `tests/` | model tests; `tests/browser/` tests the website in a real browser |

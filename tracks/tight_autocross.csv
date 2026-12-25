@@ -1,0 +1,35 @@
+# name: Invented tight autocross
+# closed: yes
+# note: INVENTED layout for studies; not a real circuit
+length_m,radius_m
+23.49,inf
+10.30,7
+7.13,inf
+10.62,7
+14.32,inf
+8.48,-5.5
+5.18,inf
+9.01,-6
+23.29,inf
+11.69,8
+12.73,inf
+7.63,6
+8.22,inf
+9.27,8
+3.08,inf
+11.84,-8
+1.66,inf
+12.57,8
+2.19,inf
+11.25,-8
+1.39,inf
+12.77,7
+12.53,inf
+10.97,9
+7.32,inf
+10.87,-6
+11.94,inf
+8.44,7
+6.99,inf
+7.95,6
+23.49,inf

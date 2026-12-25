@@ -6,10 +6,12 @@ import { Engine } from "./engine.js";
 import { createLap } from "./lap.js";
 import { createSensitivity } from "./sensitivity.js";
 import { createSetup } from "./setup.js";
+import { createTracks } from "./trackmaker.js";
 import { isPlaceholder, isUnverified, Store } from "./store.js";
 
 const SCREENS = [
   ["setup", "Setup", createSetup],
+  ["tracks", "Tracks", createTracks],
   ["lap", "Lap", createLap],
   ["compare", "Compare", createCompare],
   ["sensitivity", "Sensitivity", createSensitivity],

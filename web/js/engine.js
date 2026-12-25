@@ -68,7 +68,7 @@ export class Engine {
       if (message.error) job.reject(new Error(message.error));
       else {
         if (this.cache.size > 300) this.cache.delete(this.cache.keys().next().value);
-        this.cache.set(job.key, message.result);
+        if (job.key) this.cache.set(job.key, message.result);
         job.resolve(message.result);
       }
       this.next();
@@ -76,9 +76,10 @@ export class Engine {
   }
 
   // Ask the model. `group` names a purpose, so cancel(group) can drop what is still waiting.
-  run(op, args, group = op) {
-    const key = JSON.stringify([op, args]);
-    if (this.cache.has(key)) return Promise.resolve(this.cache.get(key));
+  // `remember` false: do not keep the answer, for large pictures and GPS logs.
+  run(op, args, group = op, remember = true) {
+    const key = remember ? JSON.stringify([op, args]) : null;
+    if (key && this.cache.has(key)) return Promise.resolve(this.cache.get(key));
     if (this.status.state === "failed") return Promise.reject(new Cancelled(this.status.message));
     return new Promise((resolve, reject) => {
       // A copy: the setup may be edited while this request waits.

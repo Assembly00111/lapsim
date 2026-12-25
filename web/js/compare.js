@@ -30,7 +30,7 @@ export function createCompare(app) {
       h("div", {}, h("h2", {}, "Speed, and time between the two"), chart),
       h("div", {}, h("h2", {}, "Which is faster where"), map, gap)),
     h("h2", {}, "Where the time comes from"), parts,
-    h("h2", {}, "On the sample tracks"), tracks);
+    h("h2", {}, "On every track"), tracks);
   const root = h("section", { class: "screen", id: "screen-compare" }, h("h1", {}, "Compare"), controls, message, inputs, results);
 
   const say = (text, bad = false) => {
@@ -135,9 +135,9 @@ export function createCompare(app) {
   }
 
   async function drawTracks(setups) {
-    const samples = store.defaults.tracks;
     const rows = [];
-    for (const track of samples) {
+    tracks.classList.add("is-stale");
+    for (const track of store.tracks) {
       const [a, b] = await engine.run("brief", { setups: setups.map((s) => s.config), ...trackArguments(track) }, "compare");
       const faster = Math.abs(b.time - a.time) < store.defaults.tie ? "too close to call" : b.time < a.time ? "B" : "A";
       rows.push(h("tr", {}, h("th", { scope: "row" }, track.name),
@@ -148,6 +148,7 @@ export function createCompare(app) {
     tracks.replaceChildren(h("table", {},
       h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Track"), h("th", { scope: "col" }, "Time, B\u00a0\u2212\u00a0A"), h("th", { scope: "col" }, "Energy, B\u00a0\u2212\u00a0A"), h("th", { scope: "col" }, "Faster"))),
       h("tbody", {}, rows)));
+    tracks.classList.remove("is-stale");
   }
 
   async function update() {
@@ -176,9 +177,9 @@ export function createCompare(app) {
       await compareChart(chart, result, setups.map((s) => s.config.name));
       await gainMap(map, result);
       linkToMap(chart, map, result.map, result.laps[0].distance);
-      await drawTracks(setups);
       results.classList.remove("is-stale");
       if (message.dataset.run) { say(""); delete message.dataset.run; }
+      await drawTracks(setups);
     } catch (error) {
       if (error instanceof Cancelled) return;
       results.hidden = true;

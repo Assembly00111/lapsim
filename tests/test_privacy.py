@@ -6,6 +6,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from lapsim.track import SAMPLE_TRACKS
+
 ROOT = Path(__file__).resolve().parent.parent
 # Values that are not assumptions about our car.
 NOT_CAR_DATA = {"gravity": 9.81, "battery_power_limit": 80, "regen_enabled": False}
@@ -24,7 +26,7 @@ def test_no_private_files_are_tracked():
         pytest.skip("not a git checkout")
     tracked = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\n")
     allowed_yaml = {"car.yaml", ".github/workflows/site.yml"}
-    allowed_csv = {"tracks/autocross.csv", "tracks/skidpad.csv", "tracks/acceleration.csv"}
+    allowed_csv = {f"tracks/{name}.csv" for name in SAMPLE_TRACKS}
     for name in tracked:
         assert ".local." not in name and ".setup." not in name, name
         if name.endswith((".yaml", ".yml")):

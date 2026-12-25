@@ -27,6 +27,7 @@ export function trackControl({ store, engine }, say) {
     h("div", { class: "buttons" },
       h("button", { type: "button", id: "track-upload", onclick: () => file.click() }, "Upload track CSV"),
       uploaded && h("button", { type: "button", id: "track-remove", onclick: () => { store.removeTrack(track.id); say("Track removed."); } }, "Remove track"),
+      h("a", { class: "make-track", href: "#tracks" }, "Make a track"),
       file),
   ];
 }

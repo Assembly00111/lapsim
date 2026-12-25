@@ -10,7 +10,7 @@ from conftest import ROOT
 
 from lapsim.car import load_car
 from lapsim.solver import simulate
-from lapsim.track import load_track
+from lapsim.track import SAMPLE_TRACKS, load_track
 
 
 def changed(**values):
@@ -199,7 +199,7 @@ def test_uploaded_track(site):
     assert page.locator("#track-select option:checked").inner_text() == "l-shape"
     page.click("#track-remove")
     site.settled("lap")
-    assert page.locator("#track-select option").count() == 3
+    assert page.locator("#track-select option").count() == len(SAMPLE_TRACKS)
     site.check()
 
 
@@ -220,7 +220,7 @@ def test_malformed_track(site, text, message):
     site.upload("#track-file", "broken.csv", text)
     page.wait_for_selector("#lap-notice.is-error")
     assert message in page.inner_text("#lap-notice")
-    assert page.locator("#track-select option").count() == 3
+    assert page.locator("#track-select option").count() == len(SAMPLE_TRACKS)
     assert site.value("Lap time") == pytest.approx(35.387, abs=0.001)  # the old result is still right
     site.check()
 

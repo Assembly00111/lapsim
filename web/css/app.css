@@ -95,7 +95,7 @@ input[type="checkbox"], input[type="radio"] { width: 1.15rem; height: 1.15rem; a
 .badge-own { border-color: transparent; padding-left: 0; }
 
 /* Results */
-.results.is-stale { opacity: .45; }
+.is-stale { opacity: .45; }
 .stats { display: flex; flex-wrap: wrap; gap: .5rem 2.5rem; margin: 1rem 0 .5rem; }
 .stats dt { color: var(--muted); font-size: .95rem; }
 .stats dd { margin: 0; font-size: 1.6rem; font-weight: 600; line-height: 1.2; }
@@ -137,6 +137,32 @@ pre { overflow-x: auto; padding: .75rem; background: var(--panel); font-size: .9
 .bar .less { right: 50%; background: #1c5cab; }
 .bar .more { left: 50%; background: #c23b3b; }
 
+/* Tracks */
+.make-track { align-self: center; padding: 0 .35rem; font-size: .95rem; }
+.maker { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 2rem; }
+.maker > * { min-width: 0; }
+.tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0 1rem; }
+#shape-map { max-width: 44rem; }
+#track-facts { margin-top: .75rem; }
+.options[hidden] { display: none; }
+.options .options { margin: 0; }
+.choice input { flex: none; }
+.tabs [aria-pressed="true"], .tabs [aria-pressed="true"]:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); color: #fff; }
+.options { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem 1rem; margin: .75rem 0; }
+.options .control input[type="text"] { width: 8rem; }
+.options .control input[type="range"] { width: 14rem; accent-color: var(--ink); min-height: 2.25rem; }
+.tick { display: inline-flex; align-items: center; gap: .4rem; min-height: 2.5rem; }
+.pieces td, .pieces th { padding: .25rem .5rem .25rem 0; text-align: left; border-bottom: 0; }
+.pieces td { white-space: nowrap; }
+.pieces .buttons { flex-wrap: nowrap; }
+.pieces select { min-width: 0; }
+.pieces input[type="text"] { width: 5rem; text-align: right; }
+.pieces button { min-width: 2.5rem; padding: .35rem; }
+.picture { position: relative; margin: .5rem 0; background: var(--panel); }
+.picture canvas { display: block; width: 100%; height: auto; cursor: crosshair; touch-action: manipulation; }
+.choice.stacked { display: grid; gap: 0; margin: .5rem 0; }
+.choice.stacked legend { float: none; margin: 0; }
+
 /* About */
 .prose { max-width: 70ch; }
 .prose li { margin-bottom: .4rem; }
@@ -150,10 +176,15 @@ code { padding: .05rem .3rem; background: var(--panel); font-size: .9em; overflo
   :root { --gap: 1rem; }
   .title span { display: none; }
   nav { padding: 0; justify-content: space-between; }
-  nav a { flex: auto; padding: .65rem .2rem .5rem; text-align: center; font-size: .95rem; }
+  nav a { flex: auto; padding: .65rem .15rem .5rem; text-align: center; font-size: clamp(.8rem, 3.7vw, .95rem); }
   .toolbar { display: grid; }
   .control select, .control input { width: 100%; }
-  .columns, .columns.even { grid-template-columns: minmax(0, 1fr); }
+  .columns, .columns.even, .maker { grid-template-columns: minmax(0, 1fr); }
+  .pieces td { padding-right: .2rem; }
+  .pieces button { min-width: 2.1rem; padding: .2rem; }
+  .pieces .buttons { gap: .2rem; }
+  .pieces input[type="text"] { width: 3.6rem; padding: .35rem; }
+  .pieces select { width: 5.4rem; padding: .35rem .2rem; }
   .effects td { min-width: 5.5rem; }
   .row { grid-template-columns: minmax(0, 1fr) auto; }
   .row-name { grid-column: 1 / -1; }

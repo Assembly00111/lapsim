@@ -68,9 +68,12 @@ python -m http.server -d _site 8000
 | Part | State |
 |---|---|
 | `web/build.py`, `web/vendor.json` | Done |
-| Setup, Lap, Compare, Sensitivity, About | Done, with browser tests in `tests/browser/` |
+| Setup, Tracks, Lap, Compare, Sensitivity, About | Done, with browser tests in `tests/browser/` |
 | `.github/workflows/site.yml` | Tests every push; publishes from `master` if they pass |
 
+- Tracks screen (`web/js/trackmaker.js`): pieces, GPS log or picture, all computed in `lapsim/trace.py` and
+  `lapsim/vision.py`. Only NumPy, because an image library would add many MB to the page. Accuracy is tested by
+  drawing a known track and comparing lap times (3% for maps, 6% for photos).
 - Each screen is a module in `web/js/` with `{ root, update, inUse }`, listed in `SCREENS` in `web/js/main.js`.
 - Other browsers: set `LAPSIM_BROWSER=chromium`, `firefox` or `webkit` (install with `python -m playwright install`).
 - The sensitivity study asks for one lap at a time, so it can show progress and be cancelled. Finished laps are

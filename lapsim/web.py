@@ -4,6 +4,7 @@ The website runs this file in the browser with Pyodide. Everything goes in and o
 and all physics comes from the same modules the command line uses. No matplotlib here.
 """
 
+import base64
 import json
 import math
 from copy import deepcopy
@@ -23,9 +24,18 @@ from .study import (
     per_percent,
     slopes,
 )
-from .track import TRACK_DIR, parse_track
+from .trace import (
+    closing_segments,
+    find_laps,
+    read_gps as gps_points,
+    segments_from_points,
+    spaced,
+    through_points,
+    track_file,
+)
+from .track import SAMPLE_TRACKS, TRACK_DIR, parse_track
+from .vision import find_line
 
-SAMPLE_TRACKS = ("autocross", "skidpad", "acceleration")
 MAX_TRACK_LENGTH = 30_000  # m; longer files would keep a phone busy for minutes
 CLOSED_WITHIN = (1.0, 5.0)  # m, degrees: larger gaps are reported as "does not close"
 
@@ -173,6 +183,109 @@ def map_point(setup, track_text, track_name, ClA, CdA, step):
     return {"time": float(time[0, 0]), "energy": float(energy[0, 0])}
 
 
+# --- making tracks ---
+
+
+def track_shape(track_text, track_name):
+    """Map and key figures of a track, without a car."""
+    return _shape(track_text, _track(track_text, track_name))
+
+
+def track_from_pieces(pieces, closed, name, endurance=False, closing_radius=None):
+    """A track from [[length, signed radius or null for a straight], ...].
+
+    With closing_radius, pieces that lead back to the start are added at the end.
+    """
+    segments = [(float(length), math.inf if radius is None else float(radius)) for length, radius in pieces]
+    added = closing_segments(segments, float(closing_radius)) if closing_radius is not None else []
+    text = track_file(name, segments + added, closed, "Built by hand", endurance)
+    added = [[length, None if math.isinf(radius) else radius] for length, radius in added]
+    return _shape(text, _track(text, name)) | {"added": added}
+
+
+def read_gps(text, name):
+    """Laps found in a GPS log, in metres, and how far apart its points are."""
+    x, y = gps_points(text, name)
+    steps = np.hypot(np.diff(x), np.diff(y))
+    moving = steps[steps > 0.05]
+    if not len(moving):
+        raise ValueError(f"{name}: the points do not move")
+    line = lambda x, y: {"x": _numbers(x, 2), "y": _numbers(y, 2), "length": float(np.hypot(np.diff(x), np.diff(y)).sum())}
+    whole = spaced(x, y, 1.0, False)
+    if len(whole[0]) > 500_000:
+        raise ValueError(f"{name}: longer than 500 km")
+    ends_meet = math.hypot(whole[0][-1] - whole[0][0], whole[1][-1] - whole[1][0]) < 15
+    return {
+        "laps": [line(*lap) for lap in find_laps(x, y)[:60]],
+        "whole": line(*whole),
+        "closed": ends_meet,
+        "spacing": float(np.median(moving)),
+    }
+
+
+def read_picture(width, height, pixels, seed=None, tolerance=40, any_colour=False):
+    """Trace the track line in a picture. pixels: base64 of width x height x RGB."""
+    data = np.frombuffer(base64.b64decode(pixels), dtype=np.uint8)
+    if len(data) != width * height * 3:
+        raise ValueError("the picture did not arrive complete")
+    line = find_line(data.reshape(height, width, 3), seed, tolerance, any_colour=any_colour)
+    return line | {"x": _numbers(line["x"], 1), "y": _numbers(line["y"], 1)}
+
+
+def track_from_points(
+    x, y, closed, name, note="", smoothing=15.0, metres=None, length=None, reverse=False, endurance=False, by_hand=False
+):
+    """A track that follows points. Give metres per unit, or the total length if that is unknown."""
+    x, y = np.array(x, float), np.array(y, float)
+    if by_hand:
+        x, y = through_points(x, y, closed)
+    if reverse:
+        x, y = x[::-1], y[::-1]
+    if metres is None:
+        if not (length and length > 0 and math.isfinite(length)):
+            raise ValueError("enter the length of the track, or mark a known distance")
+        across = max(np.ptp(x), np.ptp(y), 1e-9)
+        px, py = spaced(1000 * x / across, 1000 * y / across, 5.0, closed)
+        px, py = (np.append(p, p[0]) if closed else p for p in (px, py))
+        metres = length / (np.hypot(np.diff(px), np.diff(py)).sum() * across / 1000)
+    size = max(np.ptp(x), np.ptp(y)) * metres
+    if not 0 < size < MAX_TRACK_LENGTH:
+        raise ValueError("that scale makes the track larger than 30 km")
+    x, y = x * metres, y * metres
+    segments = segments_from_points(x, y, closed, float(smoothing), length)
+    text = track_file(name, segments, closed, note, endurance)
+    shape = _shape(text, _track(text, name))
+
+    # A track file has no direction on the map, so turn its outline back onto the points for checking.
+    drawn = np.array(shape["map"]["x"]) + 1j * np.array(shape["map"]["y"])
+    at = np.linspace(0, 1, len(drawn))
+    sx, sy = spaced(x, y, 0.5, closed)
+    source = sx + 1j * sy
+    if closed:
+        source = np.append(source, source[0])
+    along = np.linspace(0, 1, len(source))
+    beside = np.interp(at, along, source.real) + 1j * np.interp(at, along, source.imag)
+    turn = np.angle(np.vdot(drawn - drawn.mean(), beside - beside.mean()))
+    placed = (drawn - drawn.mean()) * np.exp(1j * turn)
+    source = source - beside.mean()
+    return shape | {
+        "metres": float(metres),
+        "placed": {"x": _numbers(placed.real, 2), "y": _numbers(placed.imag, 2)},
+        "source": {"x": _numbers(source.real, 2), "y": _numbers(source.imag, 2)},
+    }
+
+
+def _shape(text, track):
+    radii = [abs(radius) for _, radius in track.segments if not math.isinf(radius)]
+    return read_track(text, track.name) | {
+        "text": text,
+        "map": _map(track),
+        "tightest": min(radii) if radii else None,
+        "pieces": len(track.segments),
+        "segments": [[length, None if math.isinf(r) else r] for length, r in track.segments[:200]],
+    }
+
+
 def _track(text, name):
     track = parse_track(text, name)
     if track.length > MAX_TRACK_LENGTH:
@@ -220,7 +333,13 @@ def _numbers(array, digits):
     return np.round(array, digits).tolist()
 
 
-OPERATIONS = {f.__name__: f for f in (read_setup, write_setup, read_track, lap, compare, brief, sensitivity, cancels, map_point)}
+OPERATIONS = {
+    f.__name__: f
+    for f in (
+        read_setup, write_setup, read_track, lap, compare, brief, sensitivity, cancels, map_point,
+        track_shape, track_from_pieces, read_gps, read_picture, track_from_points,
+    )
+}
 
 
 def handle(request):

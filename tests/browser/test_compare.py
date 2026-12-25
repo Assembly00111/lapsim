@@ -37,6 +37,7 @@ def test_compare_matches_command_line(site):
         for letter, lap in (("A", a), ("B", b)):
             assert site.value(f"{word} time {letter}", "compare") == pytest.approx(lap.time, rel=1e-4)
             assert site.value(f"Energy per {word.lower()} {letter}", "compare") == pytest.approx(lap.energy, rel=1e-4)
+        page.wait_for_selector("#compare-tracks:not(.is-stale) table")
         assert site.value(f"{name} time", "compare") == pytest.approx(b.time - a.time, abs=1e-6)
         assert page.inner_text("#verdict").startswith("B is" if b.time < a.time else "A is")
 
@@ -54,6 +55,7 @@ def test_compare_matches_command_line(site):
 def test_compare_looks_right(sized_site):
     page = sized_site.open("compare")
     sized_site.settled("compare")
+    page.wait_for_selector("#compare-tracks:not(.is-stale) table")
     assert "in “Baseline”" in page.inner_text("#warning") and "in “Example: bigger wings”" in page.inner_text("#warning")
     sized_site.shot("compare")
     page.select_option("#track-select", "acceleration")
