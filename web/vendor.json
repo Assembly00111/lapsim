@@ -1,0 +1,35 @@
+[
+  {
+    "name": "Pyodide 314.0.8 (MPL-2.0)",
+    "url": "https://registry.npmjs.org/pyodide/-/pyodide-314.0.8.tgz",
+    "sha256": "9a52704e0ae5b07aaacb8e4fed9f1658e8024694a078695ea45ac79dee4cefcb",
+    "to": "vendor/pyodide",
+    "members": ["package/pyodide.mjs", "package/pyodide.asm.mjs", "package/pyodide.asm.wasm", "package/python_stdlib.zip", "package/pyodide-lock.json"]
+  },
+  {
+    "name": "NumPy 2.4.6 for Pyodide 314.0.8 (BSD-3-Clause)",
+    "url": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/numpy-2.4.6-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+    "sha256": "a292c1f5d7d8a2208cd5e94fc467604c131cabcd2fc14fed6eefde121e7fabdf",
+    "to": "vendor/pyodide"
+  },
+  {
+    "name": "PyYAML 6.0.3 for Pyodide 314.0.8 (MIT)",
+    "url": "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyyaml-6.0.3-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+    "sha256": "a05d2a48c13ed72a8c60c73b30b753a25c3a591bb66c15428b7e95e69a9e806f",
+    "to": "vendor/pyodide"
+  },
+  {
+    "name": "Plotly.js cartesian bundle 4.4.0 (MIT)",
+    "url": "https://registry.npmjs.org/plotly.js-cartesian-dist-min/-/plotly.js-cartesian-dist-min-4.4.0.tgz",
+    "sha256": "3f2b31b7e2814fd4ac8f8eb16226c7cbad66f17a3f52cffce1be2232dd85852c",
+    "to": "vendor/plotly",
+    "members": ["package/plotly-cartesian.min.js", "package/LICENSE"]
+  },
+  {
+    "name": "Barlow font 5.3.1 (OFL-1.1)",
+    "url": "https://registry.npmjs.org/@fontsource/barlow/-/barlow-5.3.1.tgz",
+    "sha256": "3d83afd956abe8a194d66af0d922b2e732e497c3bc65299c1382798c8b2ebaad",
+    "to": "vendor/barlow",
+    "members": ["package/files/barlow-latin-400-normal.woff2", "package/files/barlow-latin-500-normal.woff2", "package/files/barlow-latin-600-normal.woff2", "package/LICENSE"]
+  }
+]
