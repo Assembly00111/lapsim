@@ -6,7 +6,7 @@ import { Cancelled } from "./engine.js";
 const GROUPS = ["Aero", "Mass", "Tyres", "Powertrain", "Battery"];
 
 export function createSetup({ store, engine }) {
-  const root = h("section", { class: "screen", id: "setup" });
+  const root = h("section", { class: "screen", id: "screen-setup" });
   let notice = null; // { text, bad }
 
   const say = (text, bad = false) => {

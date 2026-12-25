@@ -5,10 +5,10 @@ Read this first, then PLAN.md. It is written so that someone with no other conte
 ## Where things stand
 
 - **Works, on `master`:** the simulator and command line (stages 1 to 4 below), plus the model side of the
-  website: `lapsim/web.py`, `tests/test_web.py`, `tests/test_privacy.py`. All 83 tests pass.
-- **Unfinished, on `wip`:** the website in `web/`. There is no page yet, so it cannot be opened.
-- **Next step:** on `wip`, finish the website's Setup + Lap step (see "Website status").
-- **Not started:** Compare, Sensitivity and About screens, browser tests, GitHub Actions workflow.
+  website: `lapsim/web.py`, `tests/test_web.py`, `tests/test_privacy.py`.
+- **Works, on `wip`:** the website with the Setup and Lap screens. Build and serve it as shown below.
+- **Next step:** on `wip`, the Compare screen (see "Website status").
+- **Not started:** Sensitivity and About screens, GitHub Actions workflow. Not published anywhere.
 
 ## Set up, run, test
 
@@ -19,7 +19,8 @@ python3 -m venv .venv
 source .venv/bin/activate             # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
 
-python -m pytest -n 8                 # everything, about 5 s
+python -m pytest -n 12 --ignore tests/browser   # model only, about 5 s
+python -m pytest -n 12                # everything; on wip this includes the browser tests, about 40 s
 python -m lapsim lap                  # skidpad, 75 m, invented autocross
 python -m lapsim sweep                # 1% sensitivities and ClA-CdA map
 python -m lapsim compare --a 2.5 1.2 0 --b 3.5 1.5 6
@@ -64,20 +65,18 @@ python -m http.server -d _site 8000
 
 ## Website status (`wip`)
 
-| File in `web/` | State |
+| Part | State |
 |---|---|
-| `build.py`, `vendor.json` | Work; the site is assembled and hashes are checked |
-| `js/worker.js`, `js/engine.js` | Written, never run in a browser |
-| `js/store.js`, `js/fields.js`, `js/setup.js`, `js/dom.js`, `js/format.js` | Written, never run in a browser |
-| `index.html`, `css/app.css`, `js/main.js`, `js/charts.js`, `js/lap.js` | Not written |
-| `js/compare.js`, `js/sensitivity.js`, About text | Not written |
+| `web/build.py`, `web/vendor.json` | Done |
+| Setup and Lap screens | Done, with browser tests in `tests/browser/` |
+| Compare, Sensitivity, About | Not written |
+| GitHub Actions workflow | Not written |
 
-To finish Setup + Lap:
-1. Write the page, styles, `main.js` (load `data/defaults.json`, navigation by `#hash`, placeholder warning,
-   loading progress, failure message with retry), `charts.js` and `lap.js`.
-2. Add a strict Content-Security-Policy in a `<meta>` tag (`default-src 'self'`; Plotly needs inline styles).
-3. Add browser tests that build the site, serve it under `/lapsim/`, and also check that no request leaves the site.
-4. Inspect screenshots at desktop and phone widths, then merge `wip` into `master`.
+- Each screen is a module in `web/js/` with `{ root, update, inUse }`, listed in `SCREENS` in `web/js/main.js`.
+- Browser tests build the site and serve it under `/lapsim/`. They fail on any console error, any request that
+  leaves the site, and any sideways scrolling. Screenshots go to `test-results/`: look at them.
+- The page's security policy blocks `eval`, so tests wait for selectors, not `wait_for_function`.
+- Pyodide hangs without an error if its main file is missing or damaged. `web/js/worker.js` reports both cases.
 
 Versions looked up for the workflow (pin by commit): checkout v7.0.1 `3d3c42e5aac5ba805825da76410c181273ba90b1`,
 setup-python v7.1.0 `6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`, configure-pages v6.0.0

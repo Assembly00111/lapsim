@@ -2,6 +2,8 @@
 
 export class Cancelled extends Error {}
 
+const STALLED = 60_000; // ms without any progress before loading counts as failed
+
 export class Engine {
   constructor(totalBytes, onStatus) {
     this.totalBytes = totalBytes;
@@ -33,6 +35,10 @@ export class Engine {
   }
 
   setStatus(status) {
+    clearTimeout(this.watchdog);
+    if (status.state === "loading") {
+      this.watchdog = setTimeout(() => this.fail("Nothing has arrived for a minute."), STALLED);
+    }
     this.status = status;
     this.onStatus(status);
   }
@@ -55,7 +61,7 @@ export class Engine {
       this.setStatus({ state: "ready" });
       this.next();
     } else if (message.type === "failed") {
-      this.fail(message.message);
+      if (this.status.state !== "failed") this.fail(message.message);
     } else if (message.type === "answer" && this.running?.id === message.id) {
       const job = this.running;
       this.running = null;
@@ -75,7 +81,9 @@ export class Engine {
     if (this.cache.has(key)) return Promise.resolve(this.cache.get(key));
     if (this.status.state === "failed") return Promise.reject(new Cancelled(this.status.message));
     return new Promise((resolve, reject) => {
-      this.queue.push({ id: this.nextId++, request: { op, args }, key, group, resolve, reject });
+      // A copy: the setup may be edited while this request waits.
+      const request = { op, args: structuredClone(args) };
+      this.queue.push({ id: this.nextId++, request, key, group, resolve, reject });
       this.next();
     });
   }

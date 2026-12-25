@@ -22,6 +22,7 @@ export const kilowattHoursChange = (j) => signed(j / JOULES_PER_WH / 1000, 1) + 
 
 export const kmh = (v) => fixed(v * 3.6, 0) + SPACE + "km/h";
 export const metres = (m) => fixed(m, m < 100 ? 1 : 0) + SPACE + "m";
+export const kilometres = (m) => String(Number((m / 1000).toFixed(1))) + SPACE + "km";
 export const percent = (share, digits = 0) => fixed(100 * share, digits) + "%";
 export const share = (value) => (value > 0 && value < 0.005 ? "<1%" : percent(value));
 export const percentChange = (share) => signed(100 * share, 1) + "%";

@@ -1,0 +1,144 @@
+// All charts, drawn with Plotly from results that come from the Python model.
+/* global Plotly */
+
+const INK = "#223140";
+const MUTED = "#566573";
+const GRID = "#e3e9ed";
+export const LIMIT_COLOURS = ["#ec4647", "#257de0", "#f2a600", "#6a4ce2", "#00b894"]; // braking, grip, torque, power, top speed
+const SPEED_SCALE = [[0, "#9dc8f7"], [0.5, "#257de0"], [1, "#0e3d7e"]];
+
+const isNarrow = () => matchMedia("(max-width: 700px)").matches;
+const isTouch = () => matchMedia("(pointer: coarse)").matches;
+const kmh = (speed) => speed.map((v) => v * 3.6);
+const axis = (more) => ({ gridcolor: GRID, zeroline: false, linecolor: MUTED, tickfont: { color: MUTED }, fixedrange: true, ...more });
+
+function draw(div, traces, layout, label) {
+  div.setAttribute("role", "img");
+  div.setAttribute("aria-label", label);
+  const base = {
+    font: { family: "Barlow, system-ui, sans-serif", size: 14, color: INK },
+    margin: { l: 52, r: 14, t: 10, b: 44 },
+    paper_bgcolor: "rgba(0,0,0,0)",
+    plot_bgcolor: "rgba(0,0,0,0)",
+    dragmode: false,
+    hoverlabel: { bgcolor: "#fff", bordercolor: MUTED, font: { family: "Barlow, system-ui, sans-serif", size: 14, color: INK } },
+    legend: { orientation: "h", x: 0, y: 1.02, yanchor: "bottom" },
+  };
+  return Plotly.react(div, traces, { ...base, ...layout }, { responsive: true, displayModeBar: false, doubleClick: "reset" });
+}
+
+// Dragging sideways zooms with a mouse. On touch it would block scrolling, so it is off.
+const distanceAxis = (length, more) => axis({
+  range: [0, length], fixedrange: isTouch(), title: { text: "Distance (m)", standoff: 8 }, hoverformat: ".0f",
+  unifiedhovertitle: { text: "%{x:.0f} m" }, ...more,
+});
+
+export function speedChart(div, lap) {
+  const { distance, limit, limitNames } = lap;
+  const traces = [{
+    x: distance, y: kmh(lap.speed), type: "scatter", mode: "lines", line: { color: INK, width: 2 },
+    hovertemplate: "%{y:.0f} km/h<extra></extra>", showlegend: false,
+  }];
+  limitNames.forEach((name, k) => {
+    const x = [], y = [];
+    limit.forEach((which, cell) => {
+      if (which !== k) return;
+      if (x.length && x.at(-1) !== distance[cell]) { x.push(null); y.push(null); }
+      if (!x.length || x.at(-1) === null) { x.push(distance[cell]); y.push(name); }
+      x.push(distance[cell + 1]); y.push(name);
+    });
+    // One point keeps the row on the axis even if this factor never limits the car.
+    if (!x.length) { x.push(null); y.push(name); }
+    traces.push({
+      x, y, yaxis: "y2", type: "scatter", mode: "lines", line: { color: LIMIT_COLOURS[k], width: 13 },
+      hovertemplate: `limited by ${name}<extra></extra>`, showlegend: false,
+    });
+  });
+  const rows = [...limitNames].reverse();
+  return draw(div, traces, {
+    height: isNarrow() ? 400 : 440,
+    margin: { l: 78, r: 14, t: 10, b: 44 },
+    hovermode: "x unified",
+    dragmode: isTouch() ? false : "zoom",
+    xaxis: distanceAxis(lap.length, { anchor: "y2" }),
+    yaxis: axis({ domain: [0.42, 1], rangemode: "tozero", title: { text: "Speed (km/h)", standoff: 10 } }),
+    yaxis2: axis({ domain: [0, 0.34], type: "category", categoryorder: "array", categoryarray: rows, range: [-0.6, rows.length - 0.4] }),
+  }, `Speed and limiting factor against distance on ${lap.track}`);
+}
+
+// Show about one dot per screen pixel, not one per 0.25 m.
+function thin(count, wanted = 900) {
+  const every = Math.max(1, Math.floor(count / wanted));
+  return Array.from({ length: Math.ceil(count / every) }, (_, i) => i * every);
+}
+
+function mapLayout(more = {}) {
+  return {
+    height: isNarrow() ? 380 : 440,
+    margin: { l: 44, r: 8, t: 10, b: 30 },
+    hovermode: "closest",
+    xaxis: axis({ ticksuffix: " m", nticks: 6 }),
+    yaxis: axis({ ticksuffix: " m", nticks: 6, scaleanchor: "x", scaleratio: 1 }),
+    ...more,
+  };
+}
+
+const colourBar = (title, more = {}) => ({
+  orientation: "h", y: -0.12, yanchor: "top", thickness: 12, len: 0.9, outlinewidth: 0, title: { text: title, side: "bottom" }, ...more,
+});
+
+// The last trace is always the moving marker that follows the pointer on the linked chart.
+function mapEnds(map, closed) {
+  const { x, y } = map;
+  const last = x.length - 1;
+  const ends = closed && map.closes ? [["Start and finish", 0]] : [["Start", 0], ["End", last]];
+  const middle = y.reduce((sum, value) => sum + value, 0) / y.length;
+  return [
+    ...ends.map(([name, i], n) => ({
+      x: [x[i]], y: [y[i]], type: "scatter", mode: "markers+text", text: [name],
+      textposition: y[i] > middle ? "top center" : "bottom center", cliponaxis: false, // away from the track
+      marker: { symbol: n ? "square" : "circle", size: 11, color: INK, line: { color: "#fff", width: 2 } }, hoverinfo: "skip", showlegend: false,
+    })),
+    { x: [null], y: [null], type: "scatter", mode: "markers", marker: { size: 16, color: "#fff", line: { color: INK, width: 4 } }, hoverinfo: "skip", showlegend: false },
+  ];
+}
+
+export function trackMap(div, lap, colour) {
+  const { map, limitNames } = lap;
+  const base = { type: "scatter", mode: "markers" };
+  const traces = [];
+  if (colour === "limit") {
+    const cells = thin(lap.limit.length);
+    limitNames.forEach((name, k) => {
+      const mine = cells.filter((i) => lap.limit[i] === k);
+      traces.push({
+        ...base, name, x: mine.map((i) => map.x[i]), y: mine.map((i) => map.y[i]), text: mine.map((i) => `${lap.distance[i].toFixed(0)} m`),
+        marker: { size: 7, color: LIMIT_COLOURS[k] }, hovertemplate: `%{text}: ${name}<extra></extra>`, showlegend: mine.length > 0,
+      });
+    });
+  } else {
+    const nodes = thin(map.x.length);
+    const speed = nodes.map((i) => lap.speed[i] * 3.6);
+    traces.push({
+      ...base, x: nodes.map((i) => map.x[i]), y: nodes.map((i) => map.y[i]), text: nodes.map((i) => `${lap.distance[i].toFixed(0)} m`),
+      marker: { size: 7, color: speed, colorscale: SPEED_SCALE, colorbar: colourBar("Speed (km/h)") },
+      hovertemplate: "%{text}: %{marker.color:.0f} km/h<extra></extra>", showlegend: false,
+    });
+  }
+  return draw(div, [...traces, ...mapEnds(map, lap.closed)],
+    mapLayout(colour === "limit" ? { legend: { orientation: "h", x: 0, y: -0.1, yanchor: "top", itemclick: false, itemdoubleclick: false } } : {}),
+    `Map of ${lap.track} coloured by ${colour === "limit" ? "limiting factor" : "speed"}`);
+}
+
+// Pointing at the distance chart marks the same place on the map.
+export function linkToMap(chart, mapDiv, map, distance) {
+  chart.removeAllListeners?.("plotly_hover");
+  chart.removeAllListeners?.("plotly_unhover");
+  const mark = (x, y) => Plotly.restyle(mapDiv, { x: [[x]], y: [[y]] }, [mapDiv.data.length - 1]);
+  chart.on("plotly_hover", ({ points, xvals }) => {
+    const at = xvals?.[0] ?? points[0].x;
+    const i = Math.max(0, Math.min(distance.length - 1, Math.round(at / (distance[1] - distance[0]))));
+    mark(map.x[i], map.y[i]);
+  });
+  chart.on("plotly_unhover", () => mark(null, null));
+}
