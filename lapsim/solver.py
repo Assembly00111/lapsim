@@ -98,19 +98,26 @@ def next_speed(v0, cap, ds, acceleration):
     return v1
 
 
-def one_pass(v_start, caps, curvature, ds, acceleration):
-    """March along the cells from v_start. `acceleration` is a function of (speed, curvature)."""
+def one_pass(v_start, caps, curvature, ds, acceleration, previous=None):
+    """March along the cells from v_start. `acceleration` is a function of (speed, curvature).
+
+    `previous` is an earlier pass over the same cells. Once this pass meets it exactly, the
+    rest would be the same too, so it is copied.
+    """
     speed = [min(v_start, caps[0])]
-    for cap, k in zip(caps[1:], curvature):
-        speed.append(next_speed(speed[-1], cap, ds, lambda v: acceleration(v, k)))
+    for i, (cap, k) in enumerate(zip(caps[1:], curvature), start=1):
+        v = next_speed(speed[-1], cap, ds, lambda v: acceleration(v, k))
+        if previous is not None and v == previous[i]:
+            return speed + previous[i:]
+        speed.append(v)
     return speed
 
 
 def closed_pass(caps, curvature, ds, acceleration):
     """Repeat a pass until the lap starts at the speed it ends with."""
-    v_start = caps[0]
+    v_start, speed = caps[0], None
     for _ in range(MAX_LAPS):
-        speed = one_pass(v_start, caps, curvature, ds, acceleration)
+        speed = one_pass(v_start, caps, curvature, ds, acceleration, previous=speed)
         if abs(speed[-1] - speed[0]) < 1e-6:
             speed[0] = speed[-1]
             return speed

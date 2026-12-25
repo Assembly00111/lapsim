@@ -11,10 +11,15 @@ PARAMETERS = ("ClA", "CdA", "mass", "mu")
 TIE = 0.005  # s; smaller lap-time differences are not meaningful
 
 
-def slopes(car, track, step):
+def endurance_energy(car, lap):
+    """Battery energy (J) for the endurance distance if every lap were this lap."""
+    return lap.energy * car.endurance_distance / lap.length
+
+
+def slopes(car, track, step, names=PARAMETERS):
     """{parameter: (seconds, joules) per lap for one unit more}, by central difference of +-1%."""
     result = {}
-    for name in PARAMETERS:
+    for name in names:
         value = getattr(car, name)
         delta = 0.01 * abs(value) or 0.01
         up = simulate(replace(car, **{name: value + delta}), track, step)
@@ -68,6 +73,10 @@ def with_package(car, ClA, CdA, added_mass):
 
 
 def grip_loss_to_cancel(car, track, step, advantage):
-    """Percent of mu this car would have to lose to give back `advantage` seconds (linear estimate)."""
+    """Percent of mu this car would have to lose to give back `advantage` seconds (linear estimate).
+
+    Infinite if losing a little mu costs no time, as on a straight that is never grip limited.
+    """
     down = simulate(replace(car, mu=0.99 * car.mu), track, step).time
-    return advantage / (down - simulate(car, track, step).time)
+    slower = down - simulate(car, track, step).time
+    return advantage / slower if slower > 0 else math.inf

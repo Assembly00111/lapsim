@@ -91,15 +91,31 @@ class Car:
         return grip, torque, power
 
 
-def load_car(path=DEFAULT_CAR):
-    """Read car.yaml, check names, units and ranges, and convert to SI."""
-    with open(path) as f:
-        config = yaml.safe_load(f) or {}
+def read_config(text, path):
+    """Parse the text of a car file into a dictionary."""
+    try:
+        config = yaml.safe_load(text)
+    except yaml.YAMLError as error:
+        raise ValueError(f"{path}: not a valid car file ({error})") from None
+    if not isinstance(config, dict):
+        raise ValueError(f"{path}: not a car file")
+    return config
 
-    missing = UNITS.keys() - config.keys()
-    unknown = config.keys() - UNITS.keys()
+
+def load_car(path=DEFAULT_CAR):
+    """Read a car file, check it and convert to SI."""
+    return parse_car(read_config(Path(path).read_text(encoding="utf-8"), path), path)
+
+
+def parse_car(config, path="setup"):
+    """Check names, units and ranges of a car configuration and convert to SI."""
+    names = config.keys() - {"name"}  # an optional title, used by the website
+    missing = UNITS.keys() - names
+    unknown = names - UNITS.keys()
     if missing or unknown:
-        raise ValueError(f"{path}: missing {sorted(missing)}, unknown {sorted(unknown)}")
+        problems = [f"missing {', '.join(sorted(missing))}"] if missing else []
+        problems += [f"unknown {', '.join(sorted(map(str, unknown)))}"] if unknown else []
+        raise ValueError(f"{path}: {'; '.join(problems)}")
 
     values, placeholders, verify = {}, [], []
     for name, (unit, factor) in UNITS.items():

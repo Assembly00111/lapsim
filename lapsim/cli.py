@@ -14,6 +14,7 @@ from .study import (
     TIE,
     aero_grid,
     break_even,
+    endurance_energy,
     grip_loss_to_cancel,
     per_percent,
     slopes,
@@ -23,11 +24,6 @@ from .study import (
 from .track import load_track
 
 SAMPLE_TRACKS = ["skidpad", "acceleration", "autocross"]
-
-
-def endurance_energy(car, lap):
-    """Battery energy (J) for the endurance distance if every lap were this lap."""
-    return lap.energy * car.endurance_distance / lap.length
 
 
 def save_trace(lap, path):
@@ -137,7 +133,10 @@ def command_compare(car, args):
                 f"A {totals['A']:.2f} kWh, B {totals['B']:.2f} kWh."
             )
         loss = grip_loss_to_cancel(cars[fast], track, args.step, gain)
-        print(f"  The advantage is gone if package {fast} has about {loss:.1f}% less mu than package {slow}.")
+        if loss < 20:
+            print(f"  The advantage is gone if package {fast} has about {loss:.1f}% less mu than package {slow}.")
+        else:
+            print("  Mu hardly matters here: losing 20% of it would not cancel the advantage.")
 
     print("\nMu is constant here. Real tyres lose mu as load rises, so this model flatters downforce.")
 

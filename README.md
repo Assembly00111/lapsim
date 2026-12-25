@@ -11,9 +11,9 @@ illustrative. Each run and each plot lists the placeholders that are left.
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # requirements.txt alone is enough to run without the tests
 
-python -m pytest                      # all checks
+python -m pytest -n 8                 # all checks, on 8 processes
 
 python -m lapsim lap                  # skidpad, 75 m acceleration, invented autocross
 python -m lapsim lap --track autocross
@@ -108,7 +108,8 @@ differences between packages change by about 0.001 s or less. The physics above 
 
 ## Entering real data
 
-Edit `car.yaml`. Each entry has a value, a unit and a source:
+Copy `car.yaml` to `car.local.yaml`, edit the copy, and run with `--car car.local.yaml`. Git ignores
+`*.local.*` files, and a test fails if `car.yaml` itself holds anything but placeholders. Each entry has a value, a unit and a source:
 
 ```yaml
 CdA:
@@ -199,3 +200,4 @@ than 0.2%.
 | `lapsim/solver.py` | corner speed, passes, energy, limiting factor |
 | `lapsim/study.py` | sensitivities, map, comparison |
 | `lapsim/plots.py`, `lapsim/cli.py` | figures and commands |
+| `lapsim/web.py` | bridge for the website (in progress): JSON in, JSON out, same model |
