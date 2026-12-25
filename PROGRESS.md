@@ -29,3 +29,13 @@
   because constant mu is the assumption that most flatters downforce.
 - Fixed after looking at the plots of all three tracks: clipped and duplicate contour labels,
   overlapping line names, a subtitle running off the page, crowded ticks.
+
+## Stage 4 - README: done
+- Equations, assumptions, limits of a point-mass model, entering real data, comparing with OptimumLap.
+- Every README command was run in a fresh clone with a new virtual environment; all 49 tests pass there.
+
+## Open items for the team
+- Replace the placeholders in `car.yaml`, starting with mu, mass, ClA and CdA.
+- Check power limit, endurance distance, skidpad and acceleration geometry against the current rulebook.
+- The OptimumLap comparison has not been done, and its documentation could not be opened to check input definitions.
+- Not compared with any track data.
