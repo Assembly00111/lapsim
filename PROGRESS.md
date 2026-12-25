@@ -18,3 +18,14 @@
 - Corrected one of my own tests: it assumed the car accelerates for the full 75 m, but with the
   placeholder gearing it reaches maximum motor speed at about 72 m.
 - "Top speed" is a fifth limiting factor beside the four requested, for running at maximum motor speed.
+
+## Stage 3 - aero study: done
+- `python -m lapsim sweep` prints seconds and Wh per 1% change in ClA, CdA, mass and mu, the CdA
+  or mass that would cancel extra downforce, and draws the sweep and the ClA-CdA map.
+- `python -m lapsim compare` says which package is faster, by how much, and the energy cost.
+- Checks: skidpad sensitivities against closed-form derivatives (0.5%); break-even CdA and mass
+  really cancel the gain; sensitivities change by under 2% when the step is halved.
+- `compare` also reports how much mu the faster package could lose before its advantage is gone,
+  because constant mu is the assumption that most flatters downforce.
+- Fixed after looking at the plots of all three tracks: clipped and duplicate contour labels,
+  overlapping line names, a subtitle running off the page, crowded ticks.
