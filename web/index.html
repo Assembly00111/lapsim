@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- The browser itself blocks this page from contacting any other site. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self' https://photon.komoot.io https://ibasemaps-api.arcgis.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Lap simulator</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 13h7a3 3 0 0 0 0-6H6a2.500 2.500 0 0 1 0-5h7' fill='none' stroke='%23223140' stroke-width='2.500'/%3E%3C/svg%3E">
@@ -27,7 +27,7 @@
     <ol>
       <li><a href="#lap">Lap</a>: look at one lap. The speed chart shows where the car brakes, corners and accelerates, and what holds it back at each point.</li>
       <li><a href="#setup">Setup</a>: replace the striped placeholder values with your car’s. A warning stays at the top until none are left in the setup you are using.</li>
-      <li><a href="#tracks">Tracks</a>: pick a built-in track, or make your own from pieces, a GPS log or a picture.</li>
+      <li><a href="#tracks">Tracks</a>: pick a built-in track, or make your own from pieces, a GPS log, a satellite map or a picture.</li>
       <li><a href="#compare">Compare</a>: choose two setups and change their ClA, CdA and mass. You see which one is faster, where, and what it costs in energy.</li>
       <li><a href="#sensitivity">Sensitivity</a>: run a study to see which value matters most, and how much drag or mass extra downforce can pay for.</li>
     </ol>
@@ -49,8 +49,10 @@
     <h2>Making a track</h2>
     <ul>
       <li><strong>From a GPS log</strong> is best for a real track. Log at 5 Hz or more. Points further apart than about 4 m give wrong corner radii.</li>
+      <li><strong>From the satellite map</strong>, find the circuit and click along its road. The page pulls your line to the middle of the road and takes the scale from the map. You need your own free key from Esri. On one real circuit, five sets of rough clicks gave lap times within 1.3% of each other. That shows the clicks matter little, not that the lap time is right.</li>
+      <li><strong>Check the date of what you see.</strong> Satellite pictures can be years old, and a competition usually marks its own course with cones, which no satellite map shows.</li>
       <li><strong>From a picture</strong>, the page looks for the track line by its colour and follows its centre. Always compare the line it draws with the picture. You must give one real distance, because a picture has no scale.</li>
-      <li>In our tests, a known track was drawn as a map and as a grainy photo, then read back. With the right scale, its lap time came out within 3% for maps and 6% for photos. A real photo can be worse: shadows, trees, a tilted view and a wide road all add error.</li>
+      <li>In our tests, a known track was drawn as a map and as a grainy photo, then read back. With the right scale, its lap time came out within 3% for maps and 6% for photos. Real photos are harder: on the one we tried, the automatic search failed. Trace those by clicking along the road.</li>
       <li>The line in the file is what gets driven. The middle of a road is not a racing line, so a track from a photo is slower than what a driver would do.</li>
     </ul>
 
@@ -87,7 +89,7 @@
     </ul>
 
     <h2>Your data</h2>
-    <p>Setups and tracks are saved in this browser, on this device. GPS logs and pictures are read here too, and only the finished track is kept. The page sends them nowhere: the simulator runs on your own device, and there is no login and no visitor tracking. As with any web page, the company that hosts it can see that it was opened, but not what you type.</p>
+    <p>Setups and tracks are saved in this browser, on this device. GPS logs and pictures are read here too, and only the finished track is kept. The page sends them nowhere: the simulator runs on your own device, and there is no login and no visitor tracking. <strong>One exception, only if you use it:</strong> the satellite map sends the place name you search for to Photon, and the area you look at, with your key, to Esri. It never sends them setups, tracks or results. As with any web page, the company that hosts it can see that it was opened, but not what you type.</p>
     <p>To share a setup, use Export on the Setup screen and send the file privately. Your teammate opens it with Import. Clearing this site’s data in the browser deletes your setups, so export the ones you need. Never upload real car data to a public place.</p>
 
     <h2>Under the hood</h2>

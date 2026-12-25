@@ -74,6 +74,12 @@ python -m http.server -d _site 8000
 - Tracks screen (`web/js/trackmaker.js`): pieces, GPS log or picture, all computed in `lapsim/trace.py` and
   `lapsim/vision.py`. Only NumPy, because an image library would add many MB to the page. Accuracy is tested by
   drawing a known track and comparing lap times (3% for maps, 6% for photos).
+- Satellite map (`web/js/satellite.js`): Esri World Imagery tiles with the user's own key (Esri's terms ask for one),
+  place search by Photon. Not OpenStreetMap's Nominatim, whose policy restricts it in apps, and not
+  OpenStreetMap's race track outlines: at the one circuit checked they showed an old layout. The page's security
+  policy allows only these two servers, and tests use a stand-in for them. NOT yet tried with a real Esri key.
+- Automatic line finding failed on the one real satellite photo tried. `follow_road` needs rough clicks instead; five
+  sets of clicks on that photo gave lap times within 1.3% of each other. The true lap time there is unknown.
 - Each screen is a module in `web/js/` with `{ root, update, inUse }`, listed in `SCREENS` in `web/js/main.js`.
 - Other browsers: set `LAPSIM_BROWSER=chromium`, `firefox` or `webkit` (install with `python -m playwright install`).
 - The sensitivity study asks for one lap at a time, so it can show progress and be cancelled. Finished laps are

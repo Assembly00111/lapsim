@@ -12,6 +12,7 @@ from copy import deepcopy
 import numpy as np
 import yaml
 
+from . import vision
 from .car import DEFAULT_CAR, FRACTIONS, MAY_BE_ZERO, UNITS, parse_car, read_config
 from .solver import BRAKING, DEFAULT_STEP, LIMITS, simulate
 from .study import (
@@ -34,7 +35,6 @@ from .trace import (
     track_file,
 )
 from .track import SAMPLE_TRACKS, TRACK_DIR, parse_track
-from .vision import find_line
 
 MAX_TRACK_LENGTH = 30_000  # m; longer files would keep a phone busy for minutes
 CLOSED_WITHIN = (1.0, 5.0)  # m, degrees: larger gaps are reported as "does not close"
@@ -225,22 +225,56 @@ def read_gps(text, name):
 
 def read_picture(width, height, pixels, seed=None, tolerance=40, any_colour=False):
     """Trace the track line in a picture. pixels: base64 of width x height x RGB."""
-    data = np.frombuffer(base64.b64decode(pixels), dtype=np.uint8)
-    if len(data) != width * height * 3:
-        raise ValueError("the picture did not arrive complete")
-    line = find_line(data.reshape(height, width, 3), seed, tolerance, any_colour=any_colour)
+    line = vision.find_line(_pixels(width, height, pixels), seed, tolerance, any_colour=any_colour)
     return line | {"x": _numbers(line["x"], 1), "y": _numbers(line["y"], 1)}
 
 
+def follow_road(width, height, pixels, x, y, closed):
+    """Pull points clicked along a road in a photo to the middle of that road."""
+    line = vision.follow_road(_pixels(width, height, pixels), x, y, closed)
+    return line | {"x": _numbers(line["x"], 1), "y": _numbers(line["y"], 1)}
+
+
+def _pixels(width, height, pixels):
+    data = np.frombuffer(base64.b64decode(pixels), dtype=np.uint8)
+    if len(data) != width * height * 3:
+        raise ValueError("the picture did not arrive complete")
+    return data.reshape(height, width, 3)
+
+
+def map_scale(latitude, zoom):
+    """Metres per pixel (eastwards, northwards) of a web map with 256-pixel tiles.
+
+    Web maps treat the Earth as a sphere. The ground is an ellipsoid (WGS 84), which makes the two
+    directions differ by up to 0.7 %.
+    """
+    if not (abs(latitude) < 85 and 0 <= zoom <= 24):
+        raise ValueError("that place is outside the map")
+    a, e2 = 6_378_137.0, 0.00669437999014
+    pixel = 2 * math.pi / (256 * 2**zoom)  # radians of longitude
+    phi = math.radians(latitude)
+    bend = 1 - e2 * math.sin(phi) ** 2
+    return pixel * math.cos(phi) * a / bend**0.5, pixel * math.cos(phi) * a * (1 - e2) / bend**1.5
+
+
 def track_from_points(
-    x, y, closed, name, note="", smoothing=15.0, metres=None, length=None, reverse=False, endurance=False, by_hand=False
+    x, y, closed, name, note="", smoothing=15.0, metres=None, length=None, reverse=False, endurance=False,
+    by_hand=False, view=None, road_width=None,
 ):
-    """A track that follows points. Give metres per unit, or the total length if that is unknown."""
+    """A track that follows points.
+
+    The scale is metres per unit, or the total length, or the view [latitude, zoom] of a web map.
+    road_width: width in units of the road that was followed. A road cannot wiggle faster than it is
+    wide, so the smoothing is then at least twice that width.
+    """
     x, y = np.array(x, float), np.array(y, float)
     if by_hand:
         x, y = through_points(x, y, closed)
     if reverse:
         x, y = x[::-1], y[::-1]
+    if view is not None:
+        east, metres = map_scale(*view)
+        x = x * (east / metres)
     if metres is None:
         if not (length and length > 0 and math.isfinite(length)):
             raise ValueError("enter the length of the track, or mark a known distance")
@@ -252,7 +286,10 @@ def track_from_points(
     if not 0 < size < MAX_TRACK_LENGTH:
         raise ValueError("that scale makes the track larger than 30 km")
     x, y = x * metres, y * metres
-    segments = segments_from_points(x, y, closed, float(smoothing), length)
+    smoothing = float(smoothing)
+    if road_width:
+        smoothing = max(smoothing, min(60.0, 2 * road_width * metres))
+    segments = segments_from_points(x, y, closed, smoothing, length)
     text = track_file(name, segments, closed, note, endurance)
     shape = _shape(text, _track(text, name))
 
@@ -270,6 +307,7 @@ def track_from_points(
     source = source - beside.mean()
     return shape | {
         "metres": float(metres),
+        "smoothing": smoothing,
         "placed": {"x": _numbers(placed.real, 2), "y": _numbers(placed.imag, 2)},
         "source": {"x": _numbers(source.real, 2), "y": _numbers(source.imag, 2)},
     }
@@ -337,7 +375,7 @@ OPERATIONS = {
     f.__name__: f
     for f in (
         read_setup, write_setup, read_track, lap, compare, brief, sensitivity, cancels, map_point,
-        track_shape, track_from_pieces, read_gps, read_picture, track_from_points,
+        track_shape, track_from_pieces, read_gps, read_picture, follow_road, track_from_points,
     )
 }
 

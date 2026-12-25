@@ -58,7 +58,7 @@ def test_every_built_in_track_can_be_chosen(site):
     site.go("tracks")
     with page.expect_download() as download:
         with_file.click()
-    assert parse_track(open(download.value.path()).read(), "x") == load_track("endurance")
+    assert parse_track(download.value.path().read_text(), "x") == load_track("endurance")
     site.check()
 
 

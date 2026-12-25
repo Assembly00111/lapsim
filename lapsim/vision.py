@@ -6,6 +6,8 @@ pixels of the line's colour -> connected shape -> one-pixel centre line -> order
 
 import numpy as np
 
+from .trace import smooth, spaced, through_points
+
 EDGE = 1  # empty border, so no step has to treat the edge of the picture specially
 
 
@@ -267,6 +269,8 @@ def _centred(mask, rows, columns, width):
 
 def _trace(shape):
     points, closed, width, coverage = _centre_line(shape["mask"])
+    if coverage < 0.2:  # a web of roads and roofs of one colour, not a track line
+        raise ValueError("no single line stands out there; trace it by hand")
     points += (shape["top"], shape["left"])
     joined = 0
     if not closed:
@@ -447,3 +451,130 @@ def _branches(line):
             path.pop()
         result.append(np.array(best))
     return result
+
+
+# --- following a road between clicks ---
+
+
+def follow_road(picture, x, y, closed):
+    """Pull a rough line, clicked along a road, to the middle of that road.
+
+    For photos, where the road has the same colour as other roads and roofs, so colour alone cannot
+    find it. Across the line, look for a band of the road's colour with something else on both sides;
+    then take the best continuous path through all those cross-sections (dynamic programming).
+    Returns {"x", "y", "width", "sure"}: sure is the share of the line where the band stands out.
+    """
+    reach = REACH * max(picture.shape[:2])
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    if closed:
+        # People finish a lap by clicking on or past the start; the line would then double back on itself.
+        start = x[:4] + 1j * y[:4]
+        while len(x) > 5 and _distance(x[-1] + 1j * y[-1], start) < reach:
+            x, y = x[:-1], y[:-1]
+    colours = _blurred(_colour_space(picture), 1).astype(np.float32)
+    # Many clicks may miss a narrow road, so try each colour that was clicked: only the colour of the
+    # road makes a band with something else on both sides.
+    choices = _groups(_at(colours, x, y))
+    x, y = spaced(*through_points(x, y, closed), 1.0, closed)
+    road = max(choices, key=lambda colour: _pull(colours, colour, x, y, closed, reach)[3].mean())
+    for reach in (reach, 0.7 * reach):
+        x, y, half, clear = _pull(colours, road, x, y, closed, reach)
+        x, y = smooth(x, y, closed, 3 * half)  # a road cannot wiggle faster than its own width
+        x, y = spaced(x, y, 1.0, closed)
+        # Light and tarmac change along the lap, so compare with the road's own colour nearby.
+        along = _at(colours, x, y)
+        n = min(60, len(along) // 4)
+        padded = np.pad(along, ((n, n), (0, 0)), mode="wrap" if closed else "edge")
+        road = np.median(np.lib.stride_tricks.sliding_window_view(padded, 2 * n + 1, axis=0), axis=2)
+    return {"x": x, "y": y, "width": 2 * half, "sure": float((clear > 3).mean())}
+
+
+REACH = 0.016  # how far from the clicked line to look, as a share of the picture's longer side
+
+
+
+def _groups(clicked, near=8.0, most=3):
+    """The main colours among the clicked ones, largest group first, each as a 1 x 3 array."""
+    groups = []
+    while len(clicked) and len(groups) < most:
+        alike = ((clicked[:, None] - clicked) ** 2).sum(axis=2) < near**2
+        members = alike[alike.sum(axis=1).argmax()]
+        groups.append(np.median(clicked[members], axis=0)[None])
+        clicked = clicked[~members]
+    return groups
+
+
+def _distance(point, line):
+    """From a point to a line through a few points, all as complex numbers."""
+    along = np.diff(line)
+    share = np.clip(((point - line[:-1]) * along.conj()).real / np.maximum(np.abs(along) ** 2, 1e-9), 0, 1)
+    return np.abs(point - line[:-1] - share * along).min()
+
+
+def _at(colours, x, y):
+    h, w = colours.shape[:2]
+    return colours[np.clip(np.rint(y), 0, h - 1).astype(int), np.clip(np.rint(x), 0, w - 1).astype(int)]
+
+
+def _pull(colours, road, x, y, closed, reach):
+    step = 0.5
+    halves = np.geomspace(1.5, 1.6 * reach, 11)
+    margin = 1.5 * halves[-1] + 3
+    offsets = np.arange(-round(reach / step), round(reach / step) + 1) * step
+    wide = np.arange(-round((reach + margin) / step), round((reach + margin) / step) + 1) * step
+
+    points = x + 1j * y
+    if closed:
+        ahead = np.roll(points, -4) - np.roll(points, 4)
+    else:
+        ahead = np.gradient(points)
+    across = 1j * ahead / np.maximum(np.abs(ahead), 1e-9)
+    places = points[:, None] + across[:, None] * wide
+    road = np.broadcast_to(road, (len(points), 3)) if len(road) != len(points) else road
+    unlike = np.sqrt(((_at(colours, places.real, places.imag) - road[:, None]) ** 2).sum(axis=2))
+    total = np.pad(np.minimum(unlike, 25.0).cumsum(axis=1), ((0, 0), (1, 0)))
+    middle = np.arange(len(offsets)) + round(margin / step)
+
+    def mean(low, high):  # over the offsets middle+low .. middle+high, in steps
+        return (total[:, middle + high + 1] - total[:, middle + low]) / (high - low + 1)
+
+    def band(half):
+        inner = round(half / step)
+        outer = round(1.5 * half / step) + 2
+        # The weaker side counts most: beside a run-off or a joining road only one side stands out.
+        left, right = mean(-outer, -inner - 1), mean(inner + 1, outer)
+        return 0.7 * np.minimum(left, right) + 0.3 * np.maximum(left, right) - mean(-inner, inner)
+
+    bands = [band(half) for half in halves]
+    # Slightly narrower and wider bands agree only in the middle of the road.
+    contrast = np.stack([(a + 2 * b + c) / 4 for a, b, c in zip(bands, bands[1:], bands[2:])], axis=1)
+    path, worth = _best_paths(contrast - 6.0 * (offsets / reach) ** 2, closed)
+    best = int(worth.argmax())
+    path = path[:, best]
+    moved = points + across * offsets[path]
+    return moved.real, moved.imag, float(halves[best + 1]), contrast[np.arange(len(path)), best, path]
+
+
+def _best_paths(gain, closed):
+    """The best path along the rows for each width, moving at most one column per row.
+
+    gain is (rows, widths, columns). Returns (rows, widths) column numbers and the mean gain of each width.
+    """
+    n = len(gain)
+    lead = min(n, 80) if closed else 0
+    rows = np.arange(-lead, n + lead) % n
+    total, back = gain[rows[0]].copy(), np.zeros((len(rows), *gain.shape[1:]), dtype=np.int8)
+    side = 1.5  # cost of moving sideways, so noise does not make the line wander
+    for i, row in enumerate(rows[1:], 1):
+        from_left, from_right = np.full((2, *total.shape), -np.inf)
+        from_left[:, 1:], from_right[:, :-1] = total[:, :-1] - side, total[:, 1:] - side
+        best = np.maximum(np.maximum(from_left, from_right), total)
+        back[i] = np.where(best == total, 0, np.where(best == from_left, -1, 1))
+        total = best + gain[row]
+    widths = np.arange(gain.shape[1])
+    path = np.empty((len(rows), len(widths)), dtype=int)
+    path[-1] = total.argmax(axis=1)
+    for i in range(len(rows) - 1, 0, -1):
+        path[i - 1] = path[i] + back[i, widths, path[i]]
+    path = path[lead : lead + n]
+    return path, gain[np.arange(n)[:, None], widths, path].mean(axis=0)

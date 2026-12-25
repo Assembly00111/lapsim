@@ -60,7 +60,7 @@ main { max-width: 78rem; margin: 0 auto; padding: var(--gap); }
 .notice.is-error { padding-left: .75rem; border-left: 4px solid var(--bad); }
 
 /* Controls */
-button, select, input[type="text"] { min-height: 2.5rem; padding: .35rem .65rem; border: 1px solid var(--strong-line); border-radius: 4px; background: #fff; color: inherit; font: inherit; }
+button, select, input[type="text"], input[type="password"] { min-height: 2.5rem; padding: .35rem .65rem; border: 1px solid var(--strong-line); border-radius: 4px; background: #fff; color: inherit; font: inherit; }
 button { cursor: pointer; font-weight: 500; }
 button:hover:not(:disabled) { background: var(--panel); border-color: var(--ink); }
 button:disabled { color: var(--strong-line); cursor: not-allowed; }
@@ -141,10 +141,18 @@ pre { overflow-x: auto; padding: .75rem; background: var(--panel); font-size: .9
 .make-track { align-self: center; padding: 0 .35rem; font-size: .95rem; }
 .maker { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 2rem; }
 .maker > * { min-width: 0; }
+.maker.is-wide { grid-template-columns: minmax(0, 1fr); }
+.maker.is-wide .picture { max-width: 64rem; }
+.maker.is-wide #draft-map { max-width: 44rem; }
+#satellite-map { cursor: grab; touch-action: none; }
+#satellite-map:active { cursor: grabbing; }
+.options .control.wide { flex: 0 1 22rem; }
+.options .control.wide input[type="text"] { width: min(22rem, 100%); }
+.options input[type="password"] { width: min(22rem, 100%); }
 .tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0 1rem; }
 #shape-map { max-width: 44rem; }
 #track-facts { margin-top: .75rem; }
-.options[hidden] { display: none; }
+.options[hidden], .choice label[hidden] { display: none; }
 .options .options { margin: 0; }
 .choice input { flex: none; }
 .tabs [aria-pressed="true"], .tabs [aria-pressed="true"]:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); color: #fff; }

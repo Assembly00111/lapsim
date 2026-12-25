@@ -172,7 +172,9 @@ line, not the cone line. `closed: no` is a run from `start_speed` (m/s, default 
 `tight_autocross.csv`, `fast_autocross.csv` and `endurance.csv` are invented layouts. None is a real circuit.
 
 The website's Tracks screen can also make a track from straights and corners, from a GPS log (GPX, or CSV with
-latitude and longitude) or from a picture of the track. Download the result as a CSV to use it here. Track files
+latitude and longitude), from a satellite map or from a picture of the track. Download the result as a CSV to use it here. The satellite map is the
+only part that contacts other servers, and only when someone uses it: Photon for place names, Esri for pictures.
+Each user enters their own free Esri key, which stays in their browser. Never commit a key. Track files
 of private test venues belong in `*.local.csv`, which Git ignores.
 
 ## Comparing with OptimumLap
@@ -219,7 +221,7 @@ than 0.2%.
 | `lapsim/study.py` | sensitivities, map, comparison |
 | `lapsim/plots.py`, `lapsim/cli.py` | figures and commands |
 | `lapsim/trace.py` | GPS logs and points to track segments, closing a loop |
-| `lapsim/vision.py` | finding a track line in a picture |
+| `lapsim/vision.py` | finding a track line in a picture, following a road between clicks |
 | `lapsim/web.py` | bridge for the website: JSON in, JSON out, same model |
 | `web/` | the page, its scripts and `build.py`; `vendor.json` pins the libraries |
 | `tests/` | model tests; `tests/browser/` tests the website in a real browser |

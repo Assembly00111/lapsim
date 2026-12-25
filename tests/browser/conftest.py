@@ -38,6 +38,7 @@ def server(tmp_path_factory):
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{httpd.server_port}/"
     httpd.shutdown()
+    httpd.server_close()
 
 
 @pytest.fixture(scope="session")
@@ -64,6 +65,7 @@ class Site:
         self.address = address
         self.size = "phone" if size == PHONE else "desktop"
         self.problems, self.requests = [], []
+        self.outside = ()  # other servers that this test expects the page to ask
         self.page.on("console", self.hear)
         self.page.on("pageerror", lambda e: self.problems.append(str(e)))
         self.context.on("request", lambda r: self.requests.append(r))
@@ -106,6 +108,8 @@ class Site:
         """Nothing went wrong, nothing left the site, no car values in any address."""
         assert self.problems == []
         for request in self.requests:
+            if request.url.startswith(self.outside or ("no other server",)):
+                continue
             assert request.url.startswith((self.address, "data:", "blob:")), f"contacted {request.url}"
             assert request.method == "GET" and "?" not in request.url, request.url
         assert self.page.evaluate("location.search") == ""

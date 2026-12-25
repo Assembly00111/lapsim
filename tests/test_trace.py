@@ -7,8 +7,9 @@ import math
 import numpy as np
 import pytest
 from pictures import gps, gpx, outline, picture
+from PIL import Image
 
-from lapsim import web
+from lapsim import vision, web
 from lapsim.car import load_car
 from lapsim.solver import simulate
 from lapsim.trace import closing_segments, find_laps, read_gps, segments_from_points
@@ -274,3 +275,56 @@ def test_label_and_thin():
     assert len(label(mask, diagonal=False)[1]) == 4
     line = thin(mask)
     assert line[2, 3:10].all() and line[1:4, 3:10].sum() == 7
+
+
+@pytest.mark.parametrize("name, step, miss", [("autocross", 60, 3), ("autocross", 80, 5), ("endurance", 60, 3), ("endurance", 80, 4)])
+def test_clumsy_clicks_are_pulled_to_the_road(name, step, miss):
+    track = load_track(name)
+    image, metres, line = picture(*outline(track), kind="photo")
+    clicks = np.array(line[::step]) + np.random.default_rng(1).normal(0, miss, (len(line[::step]), 2))
+    road = vision.follow_road(image, *clicks.T, True)
+    away = [np.hypot(*(np.array(line) - p).T).min() for p in zip(road["x"][::9], road["y"][::9])]
+    assert max(away) < 3 and road["sure"] > 0.95  # pixels; the road is 16 wide
+    shape = web.track_from_points(road["x"], -road["y"], True, "x", metres=metres, road_width=road["width"])
+    exact = simulate(load_car(), track).time
+    assert simulate(load_car(), parse_track(shape["text"], "x")).time == pytest.approx(exact, rel=0.05)
+
+
+@pytest.mark.parametrize("seed", [0, 2, 5, 16, 18, 19])  # each once left the road
+@pytest.mark.parametrize("extra", [0, 2])
+def test_finger_sized_clicks_on_a_narrow_road(seed, extra):
+    """Half of the clicks miss a road 5 pixels wide, and the lap is clicked past its start."""
+    image, _, line = picture(*outline(load_track("endurance")), kind="photo", size=(1500, 1100))
+    small = Image.fromarray(image).resize((495, 363), Image.LANCZOS)
+    photo = Image.new("RGB", (1600, 1200), (96, 120, 70))
+    photo.paste(small, (550, 420))
+    line = np.array(line) * 0.33 + [550, 420]
+    random = np.random.default_rng(seed)
+    clicks = line[::72]
+    clicks = np.concatenate([clicks, clicks[:extra]])
+    clicks = np.floor((clicks + random.normal(0, 3, clicks.shape)) / 4.47) * 4.47  # a phone shows 1 pixel in 4.5
+    road = vision.follow_road(np.array(photo), *clicks.T, True)
+    assert max(np.hypot(*(line - p).T).min() for p in zip(road["x"], road["y"])) < 2.5
+
+
+def test_an_open_road_and_a_road_that_is_not_there():
+    image = np.full((400, 700, 3), (96, 120, 70), np.uint8)
+    image[180:200] = (120, 120, 124)
+    road = vision.follow_road(image, [50, 200, 400, 650], [184, 196, 185, 194], False)
+    assert np.abs(road["y"] - 189.5).max() < 1.5 and road["sure"] > 0.95
+    assert road["x"][0] < 60 and road["x"][-1] > 640
+    nothing = vision.follow_road(image, [50, 200, 400, 650], [44, 56, 45, 54], False)
+    assert nothing["sure"] < 0.1
+
+
+def test_map_scale():
+    # One degree at the equator: 111,320 m eastwards and 110,574 m northwards (WGS 84).
+    east, north = web.map_scale(0, 0)
+    assert east * 256 / 360 == pytest.approx(111_320, rel=1e-4)
+    assert north * 256 / 360 == pytest.approx(110_574, rel=1e-4)
+    # At 45 degrees a degree of longitude is 78,847 m; northwards 111,132 m, drawn 1/cos(45) taller.
+    east, north = web.map_scale(45, 10)
+    assert east * 256 * 1024 / 360 == pytest.approx(78_847, rel=1e-4)
+    assert north * 256 * 1024 / 360 == pytest.approx(111_132 * math.cos(math.radians(45)), rel=1e-4)
+    with pytest.raises(ValueError, match="outside the map"):
+        web.map_scale(89, 10)

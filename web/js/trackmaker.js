@@ -1,9 +1,10 @@
-// Tracks screen: look at a track, and make one from pieces, a GPS log or a picture.
-// All of it happens on this device; pictures and logs are not stored, only the finished track.
+// Tracks screen: look at a track, and make one from pieces, a GPS log, a picture or a satellite map.
+// Pictures and logs are not stored, only the finished track.
 import { shapeMap } from "./charts.js";
 import { h, saveFile } from "./dom.js";
 import { Cancelled } from "./engine.js";
 import * as f from "./format.js";
+import { CREDIT, createSatellite } from "./satellite.js";
 import { trackArguments, trackControl } from "./tracks.js";
 
 const LARGEST = 1000; // pixels on the long side of a picture; more adds time, not accuracy
@@ -213,7 +214,7 @@ export function createTracks(app) {
   const gpsNote = h("p", { class: "note", id: "gps-note" });
   const gpsOptions = h("div", { hidden: true }, gpsNote, h("div", { class: "options" }, h("label", { class: "control" }, "Use", lapSelect)), gps.box);
   const gpsPanel = h("div", { id: "maker-gps", hidden: true },
-    h("p", {}, "Use a log from a phone app or data logger, as GPX or as CSV with latitude and longitude. This is the way to add a real track: the line you drove becomes the track."),
+    h("p", {}, "Use a log from a phone app or data logger, as GPX or as CSV with latitude and longitude. This is the best way to add a real track: the line you drove becomes the track."),
     h("div", { class: "options" }, h("button", { type: "button", onclick: () => gpsFile.click() }, "Choose GPS file"), gpsFile), gpsOptions);
 
   async function readLog(file) {
@@ -251,9 +252,10 @@ export function createTracks(app) {
   }
 
   // --- from a picture ---
-  let picture = null; // { image, pixels, width, height }
+  let picture = null; // { back, pixels, width, height, view }; view: place and zoom, for a map
   let line = null; // what was found
   let hand = [], marks = [], tool = "line";
+  let road = null; // the clicked line, pulled to the middle of the road
   const look = followOptions("picture");
   const canvas = h("canvas", { id: "picture-canvas", "aria-label": "The picture. Click to use the chosen tool.", onclick: clicked });
   const pictureFile = h("input", { type: "file", id: "picture-file", accept: "image/*", hidden: true, onchange: () => readPicture(pictureFile.files[0]) });
@@ -267,7 +269,24 @@ export function createTracks(app) {
   const findOptions = h("div", { class: "options" },
     h("label", { class: "control" }, "Colour difference allowed", tolerance),
     h("label", { class: "tick" }, manyColours, "The line changes colour"));
-  const toolChoice = (value, text) => h("label", {}, h("input", { type: "radio", name: "picture-tool", value, checked: value === tool, onchange: () => { tool = value; undoButton.hidden = value === "line"; findOptions.hidden = value === "hand"; paint(); redraw(); } }), text);
+  const follow = h("input", { type: "checkbox", id: "picture-follow", checked: true, onchange: () => redraw() });
+  const followOption = h("div", { class: "options", hidden: true }, h("label", { class: "tick" }, follow, "Pull the line to the middle of the road"));
+  function useTool(value) {
+    tool = value;
+    undoButton.hidden = value === "line";
+    findOptions.hidden = value !== "line";
+    followOption.hidden = value !== "hand";
+    pictureOptions.querySelector(`[value=${value}]`).checked = true;
+  }
+  const toolChoice = (value, text) => h("label", {}, h("input", { type: "radio", name: "picture-tool", value, checked: value === tool, onchange: () => { useTool(value); paint(); redraw(); } }), text);
+  const mapScale = h("p", { class: "note", id: "map-scale", hidden: true });
+  const sizeOptions = h("div", {},
+    h("h3", {}, "Size"),
+    h("p", { class: "help" }, "A picture has no scale, so give one real distance. An error here changes every corner by the same percentage."),
+    h("div", { class: "options" },
+      h("label", { class: "control" }, "Track length (m)", lengthInput),
+      h("span", { class: "tick" }, "or"),
+      h("label", { class: "control" }, "Distance between marks (m)", distanceInput)));
   const pictureOptions = h("div", { hidden: true },
     h("fieldset", { class: "choice stacked" }, h("legend", {}, "Clicking the picture will"),
       toolChoice("line", "Pick the track line, which is then followed automatically"),
@@ -275,14 +294,8 @@ export function createTracks(app) {
       toolChoice("marks", "Mark the two ends of a known distance, such as the map's scale bar")),
     h("div", { class: "picture" }, canvas), pictureNote,
     h("div", { class: "options" },
-      undoButton, findOptions),
-    h("h3", {}, "Size"),
-    h("p", { class: "help" }, "A picture has no scale, so give one real distance. An error here changes every corner by the same percentage."),
-    h("div", { class: "options" },
-      h("label", { class: "control" }, "Track length (m)", lengthInput),
-      h("span", { class: "tick" }, "or"),
-      h("label", { class: "control" }, "Distance between marks (m)", distanceInput)),
-    look.box);
+      undoButton, findOptions, followOption),
+    mapScale, sizeOptions, look.box);
   const picturePanel = h("div", { id: "maker-picture", hidden: true },
     h("p", {}, "Use a screenshot of a GPS trace, a track map or a satellite photo seen from straight above. A bold line on a plain map works best. The picture stays on this device."),
     h("div", { class: "options" }, h("button", { type: "button", onclick: () => pictureFile.click() }, "Choose picture"), pictureFile), pictureOptions);
@@ -297,25 +310,47 @@ export function createTracks(app) {
       const shrink = Math.min(1, LARGEST / Math.max(image.width, image.height));
       const width = Math.max(1, Math.round(image.width * shrink)), height = Math.max(1, Math.round(image.height * shrink));
       if (Math.min(width, height) < 40) throw new Error(`${file.name}: the picture is too small.`);
-      canvas.width = width;
-      canvas.height = height;
-      const pen = canvas.getContext("2d", { willReadFrequently: true });
-      pen.fillStyle = "#fff"; // behind transparent pictures
-      pen.fillRect(0, 0, width, height);
-      pen.drawImage(image, 0, 0, width, height);
-      const rgba = pen.getImageData(0, 0, width, height);
-      let bytes = "";
-      const rgb = new Uint8Array(width * height * 3);
-      for (let i = 0, j = 0; i < rgba.data.length; i += 4) { rgb[j++] = rgba.data[i]; rgb[j++] = rgba.data[i + 1]; rgb[j++] = rgba.data[i + 2]; }
-      for (let i = 0; i < rgb.length; i += 30_000) bytes += String.fromCharCode(...rgb.subarray(i, i + 30_000));
-      picture = { back: rgba, pixels: btoa(bytes), width, height };
-      line = null; seed = null; hand = []; marks = [];
+      usePicture(image, width, height);
       nameInput.value = plainName(file);
-      pictureOptions.hidden = false;
+      useTool("line");
+      maker.classList.remove("is-wide");
       await trace();
     } catch (error) {
       if (!(error instanceof Cancelled)) forget(error.message, true);
     }
+  }
+
+  function usePicture(image, width, height, view = null) {
+    canvas.width = width;
+    canvas.height = height;
+    const pen = canvas.getContext("2d", { willReadFrequently: true });
+    pen.fillStyle = "#fff"; // behind transparent pictures
+    pen.fillRect(0, 0, width, height);
+    pen.drawImage(image, 0, 0, width, height);
+    const rgba = pen.getImageData(0, 0, width, height);
+    let bytes = "";
+    const rgb = new Uint8Array(width * height * 3);
+    for (let i = 0, j = 0; i < rgba.data.length; i += 4) { rgb[j++] = rgba.data[i]; rgb[j++] = rgba.data[i + 1]; rgb[j++] = rgba.data[i + 2]; }
+    for (let i = 0; i < rgb.length; i += 30_000) bytes += String.fromCharCode(...rgb.subarray(i, i + 30_000));
+    picture = { back: rgba, pixels: btoa(bytes), width, height, view };
+    line = null; seed = null; road = null; hand = []; marks = [];
+    pictureOptions.hidden = false;
+    mapScale.hidden = !view;
+    sizeOptions.hidden = Boolean(view);
+    pictureOptions.querySelector("[value=marks]").parentElement.hidden = Boolean(view);
+  }
+
+  // A view of the satellite map: its scale is known, and a road needs clicks to be followed.
+  function useMap(image, view, title) {
+    usePicture(image, image.width, image.height, view);
+    nameInput.value = (title || "Satellite track").slice(0, 60);
+    look.closed.checked = true;
+    mapScale.textContent = `The scale comes from the map. Pictures: ${CREDIT}`;
+    pictureNote.textContent = "Click along the middle of the road, once round the lap in driving order: every 50 m or so, and closer together in corners.";
+    useTool("hand");
+    choose("picture");
+    paint();
+    canvas.scrollIntoView({ block: "nearest" });
   }
 
   async function trace() {
@@ -365,6 +400,8 @@ export function createTracks(app) {
     redraw();
   }
 
+  const byHand = () => tool === "hand" || (hand.length > 0 && !line);
+
   function paint() {
     if (!picture) return;
     const pen = canvas.getContext("2d");
@@ -376,26 +413,49 @@ export function createTracks(app) {
       if (closed) pen.closePath();
       pen.strokeStyle = colour; pen.lineWidth = width; pen.lineJoin = "round"; pen.stroke();
     };
-    const dots = (points, colour) => points.forEach(([x, y]) => {
-      pen.beginPath(); pen.arc(x, y, 2.5 * thick, 0, 7); pen.fillStyle = colour; pen.fill();
+    const dots = (points, colour, size) => points.forEach(([x, y]) => {
+      pen.beginPath(); pen.arc(x, y, size * thick, 0, 7); pen.fillStyle = colour; pen.fill();
       pen.strokeStyle = "#fff"; pen.lineWidth = thick / 1.5; pen.stroke();
     });
-    const path = tool === "hand" || (hand.length && !line) ? hand : line ? line.x.map((x, i) => [x, line.y[i]]) : [];
+    const path = byHand() ? (road ? road.x.map((x, i) => [x, road.y[i]]) : hand) : line ? line.x.map((x, i) => [x, line.y[i]]) : [];
     if (path.length) { stroke(path, "#fff", 2.5 * thick, look.closed.checked); stroke(path, "#000", thick, look.closed.checked); }
-    if (path === hand) dots(hand, "#223140");
-    if (marks.length) { stroke(marks, "#6a4ce2", thick); dots(marks, "#6a4ce2"); }
+    if (byHand()) dots(hand, "#223140", 1.4);
+    if (marks.length) { stroke(marks, "#6a4ce2", thick); dots(marks, "#6a4ce2", 2.5); }
   }
 
-  function fromPicture() {
+  async function fromPicture() {
     if (!picture) return;
+    const clicked = byHand();
+    if (!clicked && !line) return forget();
+    if (clicked && follow.checked && hand.length >= 4) {
+      const closed = look.closed.checked, of = JSON.stringify([hand, closed]);
+      if (road?.of !== of) {
+        const mine = ++job;
+        engine.cancel("draft");
+        save.disabled = true;
+        draftBox.classList.add("is-stale");
+        try {
+          const { pixels, width, height } = picture;
+          const answer = await engine.run("follow_road", { width, height, pixels, x: hand.map((p) => p[0]), y: hand.map((p) => p[1]), closed }, "draft", false);
+          if (mine !== job) return;
+          road = { ...answer, of };
+        } catch (error) {
+          if (error instanceof Cancelled || mine !== job) return;
+          road = null;
+          paint();
+          return forget(error.message.replace(/^./, (c) => c.toUpperCase()).replace(/\.?$/, "."), true);
+        }
+      }
+    } else road = null;
     paint();
-    const byHand = tool === "hand" || (hand.length > 0 && !line);
-    const points = byHand ? { x: hand.map((p) => p[0]), y: hand.map((p) => -p[1]) } : line && { x: line.x, y: line.y.map((v) => -v) };
-    if (!points) return forget();
-    if (byHand && hand.length < 4) return forget(`Click at least 4 points around the track; ${hand.length} so far. More points in corners give a better shape.`);
+    const chosen = clicked ? road ?? { x: hand.map((p) => p[0]), y: hand.map((p) => p[1]) } : line;
+    const points = { x: [...chosen.x], y: chosen.y.map((v) => -v) };
+    if (clicked && hand.length < 4) return forget(`Click at least 4 points around the track; ${hand.length} so far. More points in corners give a better shape.`);
     const size = {};
     try {
-      if (distanceInput.value.trim() && marks.length === 2) {
+      if (picture.view) {
+        size.view = [picture.view.latitude, picture.view.zoom];
+      } else if (distanceInput.value.trim() && marks.length === 2) {
         const apart = Math.hypot(marks[0][0] - marks[1][0], marks[0][1] - marks[1][1]);
         if (apart < 5) throw new Error("The two marks are too close together.");
         size.metres = number(distanceInput, "Distance between marks") / apart;
@@ -409,16 +469,22 @@ export function createTracks(app) {
     }
     const { reverse, ...values } = look.values();
     if (reverse) { points.x.reverse(); points.y.reverse(); }
-    return make("track_from_points", { ...points, ...values, ...size, by_hand: byHand, note: "Traced from a picture" }, (answer) => {
+    return make("track_from_points", { ...points, ...values, ...size, by_hand: clicked && !road, road_width: clicked && road ? road.width : null, note: picture.view ? `Traced by hand from satellite pictures by ${CREDIT}` : "Traced from a picture" }, (answer) => {
       const coarse = answer.metres > 0.6 ? " One pixel is that wide, so tight corners will be inaccurate. A closer picture helps." : "";
       draftFacts.textContent += ` The picture shows ${answer.metres.toFixed(2)}\u00a0m per pixel.${coarse}`;
+      if (!clicked || !road) return;
+      if (answer.smoothing > values.smoothing) draftFacts.textContent += ` Wiggles shorter than ${answer.smoothing.toFixed(0)}\u00a0m were smoothed out, because the road is about ${(road.width * answer.metres).toFixed(0)}\u00a0m wide.`;
+      if (road.sure < 0.85) tell(`The road does not stand out from its surroundings along ${((1 - road.sure) * 100).toFixed(0)} % of the lap. Compare the black line with the picture, and click more points where it leaves the road.`);
     });
   }
 
-  // --- the three ways ---
+  const satellite = createSatellite(useMap);
+
+  // --- the ways ---
   const ways = [
     ["pieces", "Build from pieces", piecesPanel, () => fromPieces()],
     ["gps", "GPS log", gpsPanel, fromLog],
+    ["satellite", "Satellite map", satellite.root, () => {}],
     ["picture", "Picture", picturePanel, fromPicture],
   ];
   let way = null;
@@ -432,17 +498,19 @@ export function createTracks(app) {
       panel.hidden = name !== id;
       tabs.querySelector(`#way-${name}`).setAttribute("aria-pressed", String(name === id));
     });
+    maker.classList.toggle("is-wide", id === "satellite" || (id === "picture" && Boolean(picture?.view)));
     forget();
     redraw();
   }
 
   piecesPanel.hidden = true;
   drawPieces();
+  const maker = h("div", { class: "maker" }, h("div", {}, piecesPanel, gpsPanel, satellite.root, picturePanel), h("div", {}, draftNote, draftBox));
   const root = h("section", { class: "screen", id: "screen-tracks" },
     h("h1", {}, "Tracks"), controls, message,
     h("div", { class: "results" }, facts, map),
     h("h2", {}, "Make a new track"), tabs,
-    h("div", { class: "maker" }, h("div", {}, piecesPanel, gpsPanel, picturePanel), h("div", {}, draftNote, draftBox)));
+    maker);
 
   async function update() {
     const track = store.track;
